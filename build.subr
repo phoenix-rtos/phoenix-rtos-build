@@ -73,4 +73,19 @@ b_make_test_run() {
 	return $rc
 }
 
-export -f b_log b_install b_die b_make_test b_make_test_run
+# b_sbom(path_to_sbom_json) - register a standalone CycloneDX SBOM (e.g. firmware blobs)
+b_sbom() {
+	local sbom name path project
+
+	name="$(jq -er '.metadata.component.name' "$1")" || b_die "b_sbom: $1 has no metadata.component.name"
+	path="$(realpath "$1")"
+	project="$(realpath "${PREFIX_PROJECT}")"
+	path="${path#"${project}/"}"
+
+	sbom="${PREFIX_BUILD}/sbom/${name}.sbom.json"
+	mkdir -p "$(dirname "$sbom")"
+	jq -n --arg name "$name" --arg extra_sbom "$path" \
+		'{name: $name, type: "sbom", extra_sbom: [$extra_sbom]}' >"$sbom"
+}
+
+export -f b_log b_install b_sbom b_die b_make_test b_make_test_run

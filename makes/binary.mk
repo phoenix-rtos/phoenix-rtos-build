@@ -15,6 +15,7 @@
 # - LOCAL_LDLIBS  - additional LDLIBS for current component linking
 # - LOCAL_INSTALL_PATH - custom rootfs dir for the binary to be installed (if not provided - DEFAULT_INSTALL_PATH)
 # - LOCAL_PORTS_VERSIONS - additional ports configuration for current component compilation
+# - SBOM_VERSION, LICENSE, CPE, PURL, LOCAL_SBOM - SBOM metadata, passed to generate-sbom.mk
 
 # Global variables (not reset by this script):
 # - ROOTFS_INSTALL_UNSTRIPPED - if non-empty - install binaries into rootfs from PREFIX_PROG (instead of _STRIPPED)
@@ -128,9 +129,19 @@ $(NAME) $(NAME)-clean: NAME:=$(NAME)
 ALL_COMPONENTS += $(NAME)
 
 include $(MAKES_PATH)/check-ports.mk
+SBOM_ARTIFACTS := $(PREFIX_PROG_STRIPPED)$(NAME)
+SBOM_DEPS := $(DEPS) $(LIBS)
+SBOM_PORT_LIBS := $(RESOLVED_PORT_LIBS)
+SBOM_TYPE := binary
+include $(MAKES_PATH)/generate-sbom.mk
+$(NAME): $(SBOM_FRAG)
 
 # cleaning vars to avoid strange errors
 NAME :=
+CPE :=
+LICENSE :=
+PURL :=
+LOCAL_SBOM :=
 LOCAL_SRCS :=
 undefine LOCAL_DIR # need to treat LOCAL_DIR="" as a valid (set-extenally) value
 LOCAL_HEADERS :=

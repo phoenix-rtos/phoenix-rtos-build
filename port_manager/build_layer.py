@@ -23,7 +23,7 @@ import json
 import jinja2
 import yaml
 
-from build_core import die
+from build_core import die, parse_env
 from build_core.logger import logger, render_process_log
 
 if TYPE_CHECKING:
@@ -181,8 +181,7 @@ def init_build_log_path(env: dict[str, str]) -> str:
 def prepare_cand(
     cand: InstallableCandidate, env: dict[str, str], roll_logs: bool
 ) -> dict[str, str]:
-    """Invokes port_prepare.sh on a candidate. Captures the resulting shell
-    environment"""
+    """Invokes port_prepare.sh on a candidate. Returns the shell environment for the port build phase"""
     log_file_path = get_prepare_log_path(env)
 
     r_fd, w_fd = os.pipe()
@@ -209,17 +208,7 @@ def prepare_cand(
 
     os.close(w_fd)
     with os.fdopen(r_fd) as r:
-        env_output = r.read()
-
-    # port_prepare outputs sanitized environment for future build_cand invocation
-    build_env = dict()
-
-    for line in env_output.split("\0"):
-        if "=" in line:
-            key, value = line.split("=", 1)
-            build_env[key] = value
-
-    return build_env
+        return parse_env(r.read(), null_terminated=True)
 
 
 def clean_cand(cand: InstallableCandidate, env: dict[str, str]):

@@ -28,6 +28,7 @@ PREFIX_BUILD_HOST="$PREFIX_PROJECT/_build/$_TARGET_FOR_HOST_BUILD"
 PREFIX_FS="$PREFIX_PROJECT/_fs/$TARGET"
 PREFIX_BOOT="$PREFIX_PROJECT/_boot/$TARGET"
 PREFIX_BUILD_VERSIONED="${PREFIX_BUILD}/versioned-ports/"
+PREFIX_PORT_SOURCES="${PREFIX_BUILD}/port-sources"
 
 PREFIX_PROG="$PREFIX_BUILD/prog/"
 PREFIX_PROG_STRIPPED="$PREFIX_BUILD/prog.stripped/"
@@ -45,7 +46,7 @@ PREFIX_ROOTFS="$PREFIX_FS/root/"
 export TARGET TARGET_FAMILY TARGET_SUBFAMILY TARGET_PROJECT PROJECT_PATH PREFIX_PROJECT PREFIX_BUILD \
 	PREFIX_BUILD_HOST PREFIX_FS PREFIX_BOOT PREFIX_PROG PREFIX_PROG_STRIPPED PREFIX_A \
 	PREFIX_H PREFIX_ROOTFS CROSS CFLAGS CXXFLAGS LDFLAGS CC LD AR AS MAKEFLAGS DEVICE_FLAGS PLO_SCRIPT_DIR \
-	PREFIX_SYSROOT LIBPHOENIX_DEVEL_MODE PREFIX_BUILD_VERSIONED IMAGE_RECORDS IMAGE_MANIFEST
+	PREFIX_SYSROOT LIBPHOENIX_DEVEL_MODE PREFIX_BUILD_VERSIONED PREFIX_PORT_SOURCES IMAGE_RECORDS IMAGE_MANIFEST SBOM_PRODUCT
 
 source ./build.project
 
@@ -95,11 +96,12 @@ unset PHOENIX_VER_INFO key value
 #
 if [ $# -lt 1 ]; then
 	echo "Build options should be specified!"
-	echo "Usage: build.sh [clean] [all] [host] [fs] [core] [test] [runtest] [ports] [project] [image] [env]"
+	echo "Usage: build.sh [clean] [all] [host] [fs] [core] [test] [runtest] [ports] [project] [image] [env] [sbom]"
 	echo
 	echo "  test     build and install the unit tests, runtest - execute them"
 	echo "  env      spawn a shell with the build environment of TARGET set up, so"
 	echo "           that single components can be built with 'make -C <dir> <name>'"
+	echo "  sbom     generate CycloneDX SBOM of the image"
 	exit 1
 fi
 
@@ -113,6 +115,7 @@ B_IMAGE="n"
 B_TEST="n"
 B_RUN_TEST="n"
 B_ENV="n"
+B_SBOM="n"
 
 # GA CI passes all params as quoted first param - split on ' ' if necessary
 ARGS=("$@")
@@ -149,6 +152,9 @@ for arg in "${ARGS[@]}"; do
 		;;
 	env)
 		B_ENV="y"
+		;;
+	sbom)
+		B_SBOM="y"
 		;;
 	all)
 		B_FS="y"
@@ -330,11 +336,16 @@ fi
 # Build final filesystems
 #
 
+IMAGE_ROOTFS_SNAPSHOT="${PREFIX_BUILD}/image-rootfs.sha256"
+
 if [ "${B_IMAGE}" = "y" ]; then
-	rm -rf "${IMAGE_RECORDS}" "${IMAGE_MANIFEST}"
+	rm -rf "${IMAGE_RECORDS}" "${IMAGE_MANIFEST}" "${IMAGE_ROOTFS_SNAPSHOT}"
 	b_image
 	if [ -d "${IMAGE_RECORDS}" ]; then
 		./phoenix-rtos-build/scripts/image_builder.py manifest
+	fi
+	if [ -d "${PREFIX_ROOTFS}" ]; then
+		(cd "${PREFIX_ROOTFS}" && find . -type f -exec sha256sum {} +) >"${IMAGE_ROOTFS_SNAPSHOT}"
 	fi
 fi
 
@@ -345,6 +356,22 @@ fi
 #
 if [ "${B_RUN_TEST}" = "y" ]; then
 	b_run_test
+fi
+
+#
+# Generate SBOM from fragments emitted during build
+#
+if [ "${B_SBOM}" = "y" ]; then
+	b_log "Generating SBOM"
+	# TODO: pass the build's other flags as phoenix:feature:<name>?
+	SBOM_ARGS=(--property "mmu=$(make -f phoenix-rtos-build/Makefile.common export-have-mmu)")
+	if [ -d "${PREFIX_ROOTFS}" ]; then
+		SBOM_ARGS+=(--rootfs "${PREFIX_ROOTFS}" --rootfs-snapshot "${IMAGE_ROOTFS_SNAPSHOT}")
+	fi
+	python3 ./phoenix-rtos-build/generate_sbom.py \
+		--output "${PREFIX_BOOT}/phoenix.cdx.json" \
+		--exclude "${HOSTUTILS[@]}" \
+		"${SBOM_ARGS[@]}"
 fi
 
 # vim:noexpandtab:ts=2:sw=2
