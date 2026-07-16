@@ -14,6 +14,10 @@ def_path="${1?}"
 source_dir="$(dirname "${BASH_SOURCE[0]}")"
 
 source "${source_dir}/port_internal.subr"
+
+# build.env needed for standalone port_manager runs (e.g. validate)
+[ -n "${TARGET}" ] || source "${source_dir}/../build.env"
+
 load_port_def "${def_path}"
 
 # ports_api=1
@@ -75,7 +79,9 @@ else
 	: "${archive_filename?}"
 	# shellcheck disable=2034 # used in vars
 	archive_filenames="${archive_filename[*]}"
-	vars+=(source archive_filenames)
+	# shellcheck disable=2034 # used in vars
+	mirror_url="${PORTS_MIRROR_BASEURL:?}${archive_filename[0]}"
+	vars+=(source archive_filenames mirror_url)
 
 	if ((${#archive_filename[@]} > 2)); then
 		b_die "archive_filename must have at most 2 elements, got ${#archive_filename[@]}"
