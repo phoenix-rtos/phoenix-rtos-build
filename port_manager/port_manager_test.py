@@ -15,6 +15,7 @@ import textwrap
 import pytest
 import os
 import tempfile
+import time
 
 from resolvelib.resolvers import (
     ResolutionImpossible,
@@ -51,6 +52,14 @@ def build_find_ports(dct):
             port_def.setdefault("iuse", "")
             port_def.setdefault("required_use", "")
             port_def.setdefault("desc", "")
+            port_def.setdefault("source", "foo")
+            port_def.setdefault("archive_filenames", "bar.tar.gz")
+            port_def.setdefault("license", "MIT")
+            port_def.setdefault(
+                "sha256",
+                "bac3ab15fa3e656eb35f4b7df700147d95777285af29e32f2145cb8cebd938bc",
+            )
+            port_def.setdefault("cpe23", f"cpe:2.3:a:{name}:{name}:42:*:*:*:*:*:*:*")
 
             for field in ["depends", "conflicts"]:
                 port_def.setdefault(field, [])
@@ -1104,3 +1113,30 @@ def test_port_def_to_json_git_source(tmp_path):
     assert data["git_source"] == git_source
     assert "source" not in data
     assert "archive_filenames" not in data
+
+
+def test_track_added_files(tmp_path):
+    from port_manager.candidates import track_added_files
+
+    old = tmp_path / "old"
+    old.write_bytes(b"old")
+    os.utime(old, ns=(1, 1))
+    applet = tmp_path / "psh"
+    applet.write_bytes(b"psh")
+    for name in ("cat", "cd"):
+        os.link(applet, tmp_path / name)
+    untouched = tmp_path / "untouched"
+    untouched.write_bytes(b"untouched")
+    # ctime has a coarse resolution on some filesystems - make sure the changes below can be observed
+    time.sleep(0.02)
+
+    with track_added_files(tmp_path, "*") as added:
+        (tmp_path / "new").write_bytes(b"new")
+        # removing a hard link changes ctime of the remaining ones - they are not installed by the port
+        (tmp_path / "cat").unlink()
+        (tmp_path / "cat").write_bytes(b"busybox")
+        # copy preserving mtime (cp -a) - rewritten in place, only ctime shows it
+        subprocess.run(["cp", "-a", str(old), str(tmp_path / "copied")], check=True)
+        subprocess.run(["cp", "-a", str(tmp_path / "copied"), str(old)], check=True)
+
+    assert sorted(p.name for p in added) == ["cat", "copied", "new", "old"]
