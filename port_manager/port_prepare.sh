@@ -39,8 +39,6 @@ source_dir="$(dirname "${BASH_SOURCE[0]}")"
 
 source "${source_dir}/port_internal.subr"
 
-PREFIX_PORTS_BUILD_ROOT="${PREFIX_BUILD?}/port-sources"
-
 reset_env
 
 if [ ! -f "${def_path}" ]; then
@@ -58,7 +56,7 @@ PREFIX_PORT="$(dirname "${def_path}")"
 export PREFIX_PORT
 
 # shellcheck disable=2154 # name, version loaded from port.def.sh
-export PREFIX_PORT_BUILD="${PREFIX_PORTS_BUILD_ROOT?}/${name}-${version}"
+export PREFIX_PORT_BUILD="${PREFIX_PORT_SOURCES?}/${name}-${version}"
 
 export PREFIX_PORT_PATCHES="${PREFIX_PORT}/patches/"
 export PREFIX_BUILD_MARKERS="${PREFIX_PORT_BUILD}/_markers/"
@@ -97,8 +95,9 @@ if [ ! -d "${PREFIX_PORT_WORKDIR}" ]; then
 	fi
 fi
 
+# exported - used by port_manager
 # shellcheck disable=2154 # license_file loaded from port.def.sh
-license_file_path="${PREFIX_PORT_WORKDIR}/${license_file}"
+export license_file_path="${PREFIX_PORT_WORKDIR}/${license_file}"
 if [ ! -f "${license_file_path}" ]; then
 	b_die "license not found under ${license_file_path}"
 fi

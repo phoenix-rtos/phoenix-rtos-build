@@ -181,8 +181,7 @@ def init_build_log_path(env: dict[str, str]) -> str:
 def prepare_cand(
     cand: InstallableCandidate, env: dict[str, str], roll_logs: bool
 ) -> dict[str, str]:
-    """Invokes port_prepare.sh on a candidate. Captures the resulting shell
-    environment"""
+    """Invokes port_prepare.sh on a candidate. Returns the shell environment for the port build phase"""
     log_file_path = get_prepare_log_path(env)
 
     r_fd, w_fd = os.pipe()
