@@ -34,7 +34,7 @@ PREFIX_PROG_STRIPPED="$PREFIX_BUILD/prog.stripped/"
 
 PREFIX_A="$PREFIX_BUILD/lib/"
 PREFIX_H="$PREFIX_BUILD/include/"
-PREFIX_SYSROOT=""  # empty by default (use toolchain sysroot)
+PREFIX_SYSROOT="" # empty by default (use toolchain sysroot)
 
 PLO_SCRIPT_DIR="$PREFIX_BUILD/plo-scripts"
 IMAGE_RECORDS="$PREFIX_BUILD/image-meta"
@@ -42,9 +42,9 @@ IMAGE_MANIFEST="$PREFIX_BOOT/manifest.json"
 
 PREFIX_ROOTFS="$PREFIX_FS/root/"
 
-export TARGET TARGET_FAMILY TARGET_SUBFAMILY TARGET_PROJECT PROJECT_PATH PREFIX_PROJECT PREFIX_BUILD\
-	PREFIX_BUILD_HOST PREFIX_FS PREFIX_BOOT PREFIX_PROG PREFIX_PROG_STRIPPED PREFIX_A\
-	PREFIX_H PREFIX_ROOTFS CROSS CFLAGS CXXFLAGS LDFLAGS CC LD AR AS MAKEFLAGS DEVICE_FLAGS PLO_SCRIPT_DIR\
+export TARGET TARGET_FAMILY TARGET_SUBFAMILY TARGET_PROJECT PROJECT_PATH PREFIX_PROJECT PREFIX_BUILD \
+	PREFIX_BUILD_HOST PREFIX_FS PREFIX_BOOT PREFIX_PROG PREFIX_PROG_STRIPPED PREFIX_A \
+	PREFIX_H PREFIX_ROOTFS CROSS CFLAGS CXXFLAGS LDFLAGS CC LD AR AS MAKEFLAGS DEVICE_FLAGS PLO_SCRIPT_DIR \
 	PREFIX_SYSROOT LIBPHOENIX_DEVEL_MODE PREFIX_BUILD_VERSIONED IMAGE_RECORDS IMAGE_MANIFEST
 
 source ./build.project
@@ -53,7 +53,6 @@ source ./build.project
 [ -z "$PROJECT_PATH" ] && b_die "PROJECT_PATH is not set (or is empty)"
 
 : "${PREFIX_ROOTSKEL:="$PREFIX_PROJECT/_fs/root-skel/"}"
-
 
 # LIBPHOENIX_DEVEL_MODE:
 #  - if enabled (y): use project-specific sysroot (PREFIX_SYSROOT) and install kernel headers + compile/install libphoenix
@@ -117,37 +116,53 @@ B_ENV="n"
 
 # GA CI passes all params as quoted first param - split on ' ' if necessary
 ARGS=("$@")
-[ "$#" -eq 1 ] && read -ra ARGS <<< "$1"
+[ "$#" -eq 1 ] && read -ra ARGS <<<"$1"
 
 for arg in "${ARGS[@]}"; do
-	case "$arg"
-	in
-		clean)
-			B_CLEAN="y";;
-		fs)
-			B_FS="y";;
-		core)
-			B_CORE="y";;
-		host)
-			B_HOST="y";;
-		test|tests)
-			B_TEST="y";;
-		runtest|runtests)
-			B_RUN_TEST="y";;
-		ports)
-			B_PORTS="y";;
-		project)
-			B_PROJECT="y";;
-		image)
-			B_IMAGE="y";;
-		env)
-			B_ENV="y";;
-		all)
-			B_FS="y"; B_CORE="y"; B_HOST="y"; B_PORTS="y"; B_PROJECT="y"; B_IMAGE="y";;
-		*)
-			echo "Unknown build option: \"$arg\"."
-			exit 1;;
-	esac;
+	case "$arg" in
+	clean)
+		B_CLEAN="y"
+		;;
+	fs)
+		B_FS="y"
+		;;
+	core)
+		B_CORE="y"
+		;;
+	host)
+		B_HOST="y"
+		;;
+	test | tests)
+		B_TEST="y"
+		;;
+	runtest | runtests)
+		B_RUN_TEST="y"
+		;;
+	ports)
+		B_PORTS="y"
+		;;
+	project)
+		B_PROJECT="y"
+		;;
+	image)
+		B_IMAGE="y"
+		;;
+	env)
+		B_ENV="y"
+		;;
+	all)
+		B_FS="y"
+		B_CORE="y"
+		B_HOST="y"
+		B_PORTS="y"
+		B_PROJECT="y"
+		B_IMAGE="y"
+		;;
+	*)
+		echo "Unknown build option: \"$arg\"."
+		exit 1
+		;;
+	esac
 done
 
 # "env" execs a shell, so anything else requested would never run
@@ -237,7 +252,7 @@ fi
 #
 # Preparing filesystem
 #
-if [ "${B_FS}" = "y" ] && [ -d  "${PREFIX_ROOTSKEL}" ]; then
+if [ "${B_FS}" = "y" ] && [ -d "${PREFIX_ROOTSKEL}" ]; then
 	b_log "Preparing filesystem"
 
 	mkdir -p "${PREFIX_ROOTFS}"
