@@ -17,11 +17,12 @@
 
 
 # directory with current Makefile - relative to the repository root
-# filter-out all Makefiles outside of TOPDIR
+# guessed from the last Makefile, Makefile.* or *.mk below TOPDIR
+# TODO: change outliers (sensors.mk in devices) to fix false positives of *.mk
 # WARNING: LOCAL_DIR computation would fail if any Makefile include would be done before including this file
 # if necessary set LOCAL_DIR := $(call my-dir) at the beginning of the Makefile
 ifeq ($(origin LOCAL_DIR), undefined)
-  CLIENT_MAKES := $(filter-out %.d,$(filter $(TOPDIR)/%,$(abspath $(MAKEFILE_LIST))))
+  CLIENT_MAKES := $(filter %/Makefile %/Makefile.% %.mk,$(filter $(TOPDIR)/%,$(abspath $(MAKEFILE_LIST))))
   LOCAL_DIR := $(patsubst $(TOPDIR)/%,%,$(dir $(lastword $(CLIENT_MAKES))))
 endif
 
