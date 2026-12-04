@@ -61,13 +61,14 @@ def test_virtual_partitions(tree):
           partitions:
             - {name: mbr, offs: 0x1be, size: 0x10, virtual: True}
             - {name: plo, size: 0x10000}
-            - {name: rootfs, empty: True}
+            - {name: rootfs, empty: True, optional: True}
         """)
 
     mbr, plo, rootfs = flash.parts
     assert (mbr.virtual, mbr.filename) == (True, "part_hd0_mbr.img")
     assert (plo.offs, plo.filename) == (0, "part_plo.img")  # virtual partition doesn't move the offset
-    assert (rootfs.empty, rootfs.size) == (True, 0xf0000)
+    assert (rootfs.empty, rootfs.optional, rootfs.size) == (True, True, 0xf0000)
+    assert (mbr.optional, plo.optional) == (False, False)
     assert flash.ptable_filename == "hd0.ptable"
 
 
