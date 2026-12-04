@@ -7,6 +7,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -287,6 +289,204 @@ def test_disk_select_flash(tree, run_ib):
         run_ib("disk", "--name", "flash2")
 
 
+def read_manifest(tree, run_ib) -> dict:
+    assert run_ib("manifest") == 0
+    return json.loads((tree.boot / "manifest.json").read_text())
+
+
+def read_device(tree, run_ib, name: str = "flash0") -> dict:
+    return next(d for d in read_manifest(tree, run_ib)["devices"] if d["name"] == name)
+
+
+def read_contents(tree, img_name: str) -> list:
+    """Intermediate partition image contents (from the build dir)"""
+    return json.loads((tree.records / f"{img_name}.json").read_text())["contents"]
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_disk_meta(project, run_ib):
+    run_ib("partition", "--name", "plo", "--contents", str(project.payload("plo.img", 0x800)))
+    run_ib("partition", "--name", "kernel", "--script", "user.plo.yaml")
+    rootfs = project.payload("rootfs.jffs2", 0x3000, project.boot)
+
+    assert run_ib("disk", "--part", "rootfs=rootfs.jffs2") == 0
+
+    disk = project.boot / "flash0.disk"
+    kernel = project.boot / "part_kernel.img"
+    manifest = read_manifest(project, run_ib)
+    contents = [p.pop("contents") for d in manifest["devices"] for p in d["partitions"]]
+    assert manifest == {
+        "version": 1,
+        "target": "armv7a7-imx6ull-evk",
+        "devices": [{
+            "name": "flash0", "plo_dev": "flash0", "size": 0x1000000, "block_size": 0x10000, "padding_byte": 0xff,
+            "image": "boot/flash0.disk", "image_size": 0x113000, "sha256": sha256(disk),
+            "partitions": [
+                {"name": "plo", "offs": 0, "size": 0x10000, "type": "raw", "virtual": False, "optional": False,
+                 "image": "boot/part_plo.img", "image_size": 0x800,
+                 "sha256": sha256(project.boot / "part_plo.img")},
+                {"name": "kernel", "offs": 0x10000, "size": 0x100000, "type": "raw", "virtual": False,
+                 "optional": False, "image": "boot/part_kernel.img", "image_size": kernel.stat().st_size,
+                 "sha256": sha256(kernel)},
+                {"name": "rootfs", "offs": 0x110000, "size": 0xef0000, "type": "jffs2", "virtual": False,
+                 "optional": False, "image": "boot/rootfs.jffs2", "image_size": 0x3000, "sha256": sha256(rootfs)},
+            ],
+        }],
+        "images": [],
+    }
+
+    plo_contents, kernel_contents, rootfs_contents = contents
+    assert plo_contents == [{"path": "prog.stripped/plo.img", "offs": 0, "size": 0x800, "max_size": None,
+                             "sha256": sha256(project.prog / "plo.img")}]
+    # partition contents are taken from the build dir, only the manifest lands in the boot dir
+    assert kernel_contents == read_contents(project, "part_kernel.img")
+    assert sorted(p.name for p in project.boot.glob("*.json")) == ["manifest.json"]
+    assert [(c["path"], c["offs"], c["max_size"]) for c in kernel_contents] == [
+        ("plo-scripts/user.plo", 0, 0x1000),
+        (f"prog.stripped/{KERNEL}.elf", 0x1000, None),
+        ("prog.stripped/dummyfs", 0x2000, None),
+        ("prog.stripped/psh", 0xc000, None),
+        ("rootfs/etc/hostid", 0x10000, None),
+    ]
+    assert all(c["sha256"] == sha256(project.root / c["path"]) for c in kernel_contents)
+    assert rootfs_contents is None  # not built by image_builder
+
+
+def test_disk_meta_stale_contents(project, run_ib, caplog):
+    run_ib("partition", "--name", "kernel", "--script", "user.plo.yaml")
+    project.payload("part_kernel.img", 0x20, project.boot)  # rebuilt by other means
+
+    assert run_ib("disk", "--part", "plo=none", "--part", "rootfs=none") == 0
+
+    assert read_device(project, run_ib)["partitions"][1]["contents"] is None
+    assert "stale metadata" in caplog.text
+
+
+def test_disk_meta_same_image_name(project, run_ib, tmp_path, caplog):
+    run_ib("partition", "--name", "kernel", "--script", "user.plo.yaml")
+    other = project.payload("part_kernel.img", 0x20, tmp_path / "elsewhere")
+
+    assert run_ib("disk", "--part", "plo=none", "--part", f"kernel={other}", "--part", "rootfs=none") == 0
+
+    assert read_device(project, run_ib)["partitions"][1]["contents"] is None
+    assert "stale metadata" not in caplog.text
+
+
+def test_ptable_meta(tree, run_ib, psdisk):
+    tree.write("nvm.yaml", """
+        flash0:
+          size: 0x10000
+          block_size: 0x1000
+          ptable_blocks: 2
+          partitions: [{name: a}]
+        """)
+
+    assert run_ib("ptable") == 0
+
+    contents = read_contents(tree, "part_flash0_ptable.img")
+    assert [(c["path"], c["offs"]) for c in contents] == [("boot/flash0.ptable", 0), ("boot/flash0.ptable", 0x1000)]
+
+
+def test_disk_meta_skipped_parts(tree, run_ib):
+    tree.write("nvm.yaml", """
+        hd0:
+          size: 0x10000
+          block_size: 0x1000
+          partitions:
+            - {name: plo, size: 0x1000}
+            - {name: mbr, offs: 0x1be, size: 0x10, virtual: True}
+            - {name: kernel, offs: 0x1000, size: 0x1000}
+            - {name: data, offs: 0x2000, size: 0x1000, optional: True}
+            - {name: extra, offs: 0x3000, size: 0x1000, virtual: True}
+            - {name: empty, offs: 0x4000, empty: True}
+        """)
+    plo = tree.payload("plo.img", 0x200, tree.prog)
+    tree.payload("part_hd0_mbr.img", 0x10, tree.boot)
+    tree.payload("part_data.img", 0x20, tree.boot)
+
+    out = tree.root / "out" / "hd0.img"
+    out.parent.mkdir()
+    assert run_ib("disk", "--part", f"plo={plo}", "--part", "kernel=none", "--out", str(out)) == 0
+
+    dev = read_device(tree, run_ib, "hd0")
+    assert dev["image"] == "out/hd0.img"
+    assert [(p["name"], p["image"], p["optional"]) for p in dev["partitions"]] == [
+        ("plo", "prog.stripped/plo.img", False),  # override outside of the boot dir
+        ("mbr", "boot/part_hd0_mbr.img", False),
+        ("kernel", None, True),  # overridden with `none`
+        ("data", "boot/part_data.img", True),  # optional in NVM config
+        ("extra", None, True),  # missing virtual partition
+        ("empty", None, True),
+    ]
+    assert dev["partitions"][2]["image_size"] == 0 and dev["partitions"][2]["sha256"] is None
+
+
+def test_disk_meta_multiple_devices(tree, run_ib):
+    tree.write("nvm.yaml", """
+        flash0:
+          size: 0x10000
+          block_size: 0x1000
+          partitions: [{name: a}]
+        flash1:
+          size: 0x20000
+          block_size: 0x2000
+          partitions: [{name: b}]
+        """)
+    tree.payload("part_a.img", 0x10, tree.boot)
+    tree.payload("part_b.img", 0x10, tree.boot)
+
+    # separate runs for each device - all of them are described
+    assert run_ib("disk", "--name", "flash1") == 0
+    assert run_ib("disk", "--name", "flash0") == 0
+
+    devices = read_manifest(tree, run_ib)["devices"]
+    assert [(d["name"], d["plo_dev"], d["block_size"], d["image"], [p["name"] for p in d["partitions"]])
+            for d in devices] == [
+        ("flash0", "flash0", 0x1000, "boot/flash0.disk", ["a"]),
+        ("flash1", "flash1", 0x2000, "boot/flash1.disk", ["b"]),
+    ]
+
+
+def test_manifest_same_device_twice(project, run_ib):
+    project.payload("part_plo.img", 0x10, project.boot)
+    project.payload("part_kernel.img", 0x10, project.boot)
+
+    assert run_ib("disk", "--part", "rootfs=none") == 0
+    assert run_ib("disk", "--part", "rootfs=none", "--out", "phoenix.disk") == 0
+
+    with pytest.raises(ValueError, match="device flash0: multiple disk images"):
+        run_ib("manifest")
+
+
+def test_manifest_other_images(project, run_ib):
+    run_ib("partition", "--name", "kernel", "--script", "user.plo.yaml")
+    plo = project.payload("plo.img", 0x800)
+    run_ib("partition", "--name", "plo", "--contents", str(plo))
+
+    # plo image built, but another one put on the device
+    assert run_ib("disk", "--part", f"plo={plo}", "--part", "rootfs=none") == 0
+
+    manifest = read_manifest(project, run_ib)
+    part_plo = project.boot / "part_plo.img"
+    assert [p["image"] for p in manifest["devices"][0]["partitions"]] == [
+        "prog.stripped/plo.img", "boot/part_kernel.img", None]
+    assert manifest["images"] == [{
+        "image": "boot/part_plo.img", "image_size": 0x800, "sha256": sha256(part_plo),
+        "contents": read_contents(project, "part_plo.img"),
+    }]
+
+
+def test_manifest_no_devices(project, run_ib):
+    run_ib("partition", "--name", "kernel", "--script", "user.plo.yaml")
+
+    manifest = read_manifest(project, run_ib)
+    assert manifest["devices"] == []
+    assert [i["image"] for i in manifest["images"]] == ["boot/part_kernel.img"]
+
+
 @pytest.mark.parametrize("part, exc", [("unknown=x.img", KeyError), ("rootfs=big.img", ValueError)])
 def test_disk_errors(project, run_ib, part, exc):
     with open(project.boot / "big.img", "wb") as f:
@@ -356,6 +556,41 @@ def test_missing_required_env(tree, run_ib, monkeypatch, capsys):
     assert run_ib("--prefix-boot", str(tree.boot), "query", "--nvm", "", "x") == 0
 
 
+def test_image_manifest_path(project, run_ib, monkeypatch):
+    project.payload("part_plo.img", 0x10, project.boot)
+    project.payload("part_kernel.img", 0x10, project.boot)
+    assert run_ib("disk", "--part", "rootfs=none") == 0
+
+    out = project.root / "other" / "m.json"
+    assert run_ib("--image-manifest", str(out), "manifest") == 0
+    assert json.loads(out.read_text())["devices"][0]["name"] == "flash0"
+
+
+def test_image_manifest_unset(project, run_ib, monkeypatch):
+    project.payload("part_plo.img", 0x10, project.boot)
+    project.payload("part_kernel.img", 0x10, project.boot)
+    monkeypatch.delenv("IMAGE_MANIFEST")
+
+    # only the `manifest` command needs it
+    assert run_ib("disk", "--part", "rootfs=none") == 0
+    with pytest.raises(ValueError, match="Image manifest path not set"):
+        run_ib("manifest")
+
+
+def test_image_records_unset(project, run_ib, monkeypatch):
+    project.payload("part_plo.img", 0x10, project.boot)
+    monkeypatch.delenv("IMAGE_RECORDS")
+    monkeypatch.delenv("PREFIX_BUILD", raising=False)
+
+    # images are created as usual, just not recorded
+    assert run_ib("partition", "--name", "kernel", "--script", "user.plo.yaml") == 0
+    assert run_ib("disk", "--part", "rootfs=none") == 0
+    assert (project.boot / "flash0.disk").is_file() and not project.records.exists()
+
+    with pytest.raises(ValueError, match="Image records directory not set"):
+        run_ib("manifest")
+
+
 def run_process(*argv):
     return subprocess.run([sys.executable, str(IMAGE_BUILDER), *argv], capture_output=True, text=True,
                           env=os.environ.copy(), check=False)
@@ -364,7 +599,7 @@ def run_process(*argv):
 def test_process_version():
     proc = run_process("--version")
 
-    assert (proc.returncode, proc.stdout) == (0, "image_builder.py 1.1.0\n")
+    assert (proc.returncode, proc.stdout) == (0, "image_builder.py 1.2.0\n")
 
 
 def test_process_script(project):
