@@ -41,6 +41,7 @@ class Partition:
     flash: Any = field(kw_only=True)  # access to the parent flash metadata
     virtual: bool = field(default=False, kw_only=True)  # don't put this partition into ptable
     empty: bool = field(default=False, kw_only=True)    # don't search for partition image when creating disk file
+    optional: bool = field(default=False, kw_only=True)  # mark as optional/skippable by flashing tools
 
     def __str__(self):
         def flags(self) -> str:
@@ -153,7 +154,8 @@ def read_nvm(fname: str) -> List[FlashMemory]:
             for part_attrs in attrs.get('partitions', []):
                 offs = parse_size(part_attrs.get('offs', curr_offs))
                 p = Partition(offs, parse_size(part_attrs.get('size', 0)), part_attrs['name'],
-                              PartitionType(part_attrs.get('type', 'RAW')), flash=f, empty=part_attrs.get('empty', False))
+                              PartitionType(part_attrs.get('type', 'RAW')), flash=f, empty=part_attrs.get('empty', False),
+                              optional=part_attrs.get('optional', False))
 
                 if part_attrs.get('virtual'):
                     p.virtual = True
