@@ -44,6 +44,10 @@ class BuildTree:
         return self.root / "prog.stripped"
 
     @property
+    def records(self) -> Path:
+        return self.root / "build" / "image-meta"
+
+    @property
     def plo(self) -> Path:
         return self.root / "plo-scripts"
 
@@ -77,6 +81,9 @@ def tree(tmp_path, monkeypatch) -> BuildTree:
         "TARGET": TARGET,
         "SIZE_PAGE": str(SIZE_PAGE),
         "PREFIX_BOOT": str(t.boot),
+        "PREFIX_PROJECT": str(t.root),
+        "IMAGE_RECORDS": str(t.records),
+        "IMAGE_MANIFEST": str(t.boot / "manifest.json"),
         "PREFIX_ROOTFS": str(t.rootfs),
         "PREFIX_PROG_STRIPPED": str(t.prog),
         "PLO_SCRIPT_DIR": str(t.plo),
@@ -89,7 +96,9 @@ def tree(tmp_path, monkeypatch) -> BuildTree:
 
     # module globals are normally set by parse_args() - set them for direct calls, restore after the test
     for name, val in (("TARGET", TARGET), ("SIZE_PAGE", SIZE_PAGE), ("PREFIX_BOOT", t.boot),
-                      ("PREFIX_ROOTFS", t.rootfs), ("PREFIX_PROG_STRIPPED", t.prog), ("PLO_SCRIPT_DIR", t.plo)):
+                      ("PREFIX_PROJECT", t.root), ("IMAGE_RECORDS", t.records),
+                      ("IMAGE_MANIFEST", t.boot / "manifest.json"), ("PREFIX_ROOTFS", t.rootfs),
+                      ("PREFIX_PROG_STRIPPED", t.prog), ("PLO_SCRIPT_DIR", t.plo)):
         monkeypatch.setattr(ib, name, val, raising=False)
     monkeypatch.setattr(logging, "verbose", lambda *args, **kwargs: None, raising=False)
     root = logging.getLogger()

@@ -37,13 +37,15 @@ PREFIX_H="$PREFIX_BUILD/include/"
 PREFIX_SYSROOT=""  # empty by default (use toolchain sysroot)
 
 PLO_SCRIPT_DIR="$PREFIX_BUILD/plo-scripts"
+IMAGE_RECORDS="$PREFIX_BUILD/image-meta"
+IMAGE_MANIFEST="$PREFIX_BOOT/manifest.json"
 
 PREFIX_ROOTFS="$PREFIX_FS/root/"
 
 export TARGET TARGET_FAMILY TARGET_SUBFAMILY TARGET_PROJECT PROJECT_PATH PREFIX_PROJECT PREFIX_BUILD\
 	PREFIX_BUILD_HOST PREFIX_FS PREFIX_BOOT PREFIX_PROG PREFIX_PROG_STRIPPED PREFIX_A\
 	PREFIX_H PREFIX_ROOTFS CROSS CFLAGS CXXFLAGS LDFLAGS CC LD AR AS MAKEFLAGS DEVICE_FLAGS PLO_SCRIPT_DIR\
-	PREFIX_SYSROOT LIBPHOENIX_DEVEL_MODE PREFIX_BUILD_VERSIONED
+	PREFIX_SYSROOT LIBPHOENIX_DEVEL_MODE PREFIX_BUILD_VERSIONED IMAGE_RECORDS IMAGE_MANIFEST
 
 source ./build.project
 
@@ -88,7 +90,6 @@ while IFS='=' read -r key value; do
 	export "$key=$value"
 done <<<"$PHOENIX_VER_INFO"
 unset PHOENIX_VER_INFO key value
-
 
 #
 # Parse command line
@@ -313,8 +314,13 @@ fi
 #
 # Build final filesystems
 #
+
 if [ "${B_IMAGE}" = "y" ]; then
+	rm -rf "${IMAGE_RECORDS}" "${IMAGE_MANIFEST}"
 	b_image
+	if [ -d "${IMAGE_RECORDS}" ]; then
+		./phoenix-rtos-build/scripts/image_builder.py manifest
+	fi
 fi
 
 #

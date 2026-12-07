@@ -7,6 +7,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 
+import hashlib
+import json
 import struct
 
 import pytest
@@ -85,6 +87,10 @@ def test_same_as_syspagen(project, run_ib):
     img = (project.boot / "phoenix-kernel.img").read_bytes()
     assert len(img) == 0x4c960
     assert img == expected_image(project)
+
+    meta = json.loads((project.records / "phoenix-kernel.img.json").read_text())
+    assert meta["sha256"] == hashlib.sha256(img).hexdigest()
+    assert meta["contents"][0]["path"] == f"prog.stripped/{KERNEL}.bin"
 
 
 def test_partition(project, run_ib):
