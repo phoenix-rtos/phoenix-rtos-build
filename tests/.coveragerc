@@ -5,6 +5,8 @@ include =
     */scripts/nvm_config.py
     */scripts/strip.py
     */scripts/syspage.py
+    */generate_sbom.py
+    */build_core/*.py
     */port_manager/*.py
 omit =
     */tests/*

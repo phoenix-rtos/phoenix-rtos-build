@@ -1,0 +1,3 @@
+---
+# prevent clang-format from complaining about mini-project.cdx.json
+DisableFormat: true
