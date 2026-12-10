@@ -15,11 +15,11 @@ from collections.abc import Iterable, Generator, Collection
 
 import os
 import time
-import sys
 
 from pathlib import Path
 from enum import IntEnum
 
+from build_core import die
 from build_core.logger import logger
 
 from .requirements import ConflictRequirement, ConditionalRequirement, Requirement
@@ -63,8 +63,7 @@ class Candidate:
     def set_use_flags(self, flags: Collection[str], origin: str = "user") -> None:
         diff = list(set(flags) - set(self.exposed_use_flags))
         if diff:
-            logger.error(f"unrecognized flags for {self}:", diff)
-            sys.exit(1)
+            die(f"unrecognized flags for {self}:", diff)
 
         new_flags = set(self.use_flags) | set(flags)
 
@@ -79,8 +78,7 @@ class Candidate:
             trace = ", ".join(
                 f"+{f} (by {', '.join(o)})" for f, o in sorted(origins.items()) if f in new_flags
             )
-            logger.error(f"REQUIRED_USE violated on {self}: {err}\n  Flag origins: {trace}")
-            sys.exit(1)
+            die(f"REQUIRED_USE violated on {self}: {err}\n  Flag origins: {trace}")
 
         self.use_flags = list(new_flags)
 
@@ -191,8 +189,7 @@ class InstallableCandidate(Candidate):
         # Validate REQUIRED_USE before installing (set_use_flags may not be called)
         valid, err = validate_required_use(self.required_use, set(self.use_flags))
         if not valid:
-            logger.error(f"REQUIRED_USE violated on {self}: {err}")
-            sys.exit(1)
+            die(f"REQUIRED_USE violated on {self}: {err}")
 
         dry = kwargs.get("dry", DryMode.OFF)
         roll_logs = kwargs.get("roll_logs", False)
