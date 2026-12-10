@@ -5,6 +5,9 @@ include =
     */scripts/nvm_config.py
     */scripts/strip.py
     */scripts/syspage.py
+    */port_manager/*.py
+omit =
+    */tests/*
 
 [report]
 show_missing = True
