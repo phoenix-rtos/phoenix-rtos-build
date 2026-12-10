@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 from collections.abc import Collection, Generator, Sequence
 
 import os
-import sys
 
 from pathlib import Path
 
@@ -24,6 +23,7 @@ import json
 import jinja2
 import yaml
 
+from build_core import die
 from build_core.logger import logger, render_process_log
 
 if TYPE_CHECKING:
@@ -60,8 +60,7 @@ def find_ports(ports_dir: str) -> Generator[tuple[dict[str, str], Path]]:
         )
 
         if result.returncode != 0:
-            logger.error(f"during loading of {port_def}:\n{result.stdout}")
-            sys.exit(1)
+            die(f"during loading of {port_def}:\n{result.stdout}")
 
         dct = json.loads(result.stdout)
         logger.debug(dct)
@@ -206,8 +205,7 @@ def prepare_cand(
     )
 
     if proc.wait() != 0:
-        logger.error(f"Failed to prepare {cand}. Full logs written to {log_file_path}")
-        sys.exit(1)
+        die(f"Failed to prepare {cand}. Full logs written to {log_file_path}")
 
     os.close(w_fd)
     with os.fdopen(r_fd) as r:
@@ -234,8 +232,7 @@ def clean_cand(cand: InstallableCandidate, env: dict[str, str]):
         stderr=subprocess.STDOUT,
     )
     if result.returncode != 0:
-        logger.error(f"Failed to clean {cand}:\n{result.stdout}")
-        sys.exit(1)
+        die(f"Failed to clean {cand}:\n{result.stdout}")
 
 
 def build_cand(cand: InstallableCandidate, env: dict[str, str], roll_logs: bool):
@@ -260,5 +257,4 @@ def build_cand(cand: InstallableCandidate, env: dict[str, str], roll_logs: bool)
     retcode = proc.wait()
 
     if retcode != 0:
-        logger.error(f"Failed to build {cand}. Full logs written to {log_file_path}")
-        sys.exit(1)
+        die(f"Failed to build {cand}. Full logs written to {log_file_path}")

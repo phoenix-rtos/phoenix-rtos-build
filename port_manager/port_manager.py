@@ -25,6 +25,7 @@ from pathlib import Path
 
 from argparse import Namespace, ArgumentParser, RawDescriptionHelpFormatter
 
+from build_core import die
 from build_core.logger import logger, LogLevel
 
 from .version import PhxVersion, PhxVersionGrammar
@@ -72,8 +73,7 @@ def parse_namever(namever: str) -> Constraint:
 def require_bool(dct: dict[str, Any], key: str, default: bool) -> bool:
     val = dct.get(key, default)
     if not isinstance(val, bool):
-        logger.error(f"'{key}' should be bool but got {val} ({val.__class__})")
-        sys.exit(1)
+        die(f"'{key}' should be bool but got {val} ({val.__class__})")
     return val
 
 
@@ -342,12 +342,10 @@ class PortManager:
         enable_tests = require_bool(ports_dict, "tests", True)
 
         if "ports" not in ports_dict or not ports_dict["ports"]:
-            logger.error("no ports to install? (`ports:` not present in ports.yaml)")
-            sys.exit(1)
+            die("no ports to install? (`ports:` not present in ports.yaml)")
 
         if not isinstance(ports_dict["ports"], list):
-            logger.error("'ports' should be a list")
-            sys.exit(1)
+            die("'ports' should be a list")
 
         cands: dict[str, InstallableCandidate] = dict()
 
@@ -355,8 +353,7 @@ class PortManager:
         if not isinstance(disabled_ports_list, list) or any(
             not isinstance(i, str) for i in disabled_ports_list
         ):
-            logger.error("'disabled-ports' should be a list of port names (strings)")
-            sys.exit(1)
+            die("'disabled-ports' should be a list of port names (strings)")
         disabled_ports = set(disabled_ports_list)
 
         for port in ports_dict["ports"]:
@@ -367,8 +364,7 @@ class PortManager:
                 port_name = port["name"]
 
             if port_name not in self.discovered_ports:
-                logger.error("unrecognized port:", port_name)
-                sys.exit(1)
+                die("unrecognized port:", port_name)
 
             if port_name in disabled_ports:
                 logger.warning(f"Skipping {port_name} build due to disabled-ports")
@@ -384,10 +380,9 @@ class PortManager:
                 if ver in port_cands:
                     cand = port_cands[ver]
                 else:
-                    logger.error(
+                    die(
                         f"Version '{ver}' for '{port_name}' not found. Possible choices: {list(port_cands.keys())}"
                     )
-                    sys.exit(1)
             else:
                 # get latest cand version
                 cand = sorted(
@@ -395,8 +390,7 @@ class PortManager:
                 )[0]
 
             if not isinstance(cand, InstallableCandidate):
-                logger.error(f"{cand} is not installable!")
-                sys.exit(1)
+                die(f"{cand} is not installable!")
 
             if isinstance(port, dict):
                 if not require_bool(port, "if", True):
