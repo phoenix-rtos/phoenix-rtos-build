@@ -25,20 +25,28 @@ from pathlib import Path
 
 from argparse import Namespace, ArgumentParser, RawDescriptionHelpFormatter
 
+from build_core import build_env, die
+from build_core.logger import logger, LogLevel
+
 from .version import PhxVersion, PhxVersionGrammar
-from .logger import logger, LogLevel
 from .requirements import (
     BaseRequirement,
     ConflictRequirement,
     ConditionalRequirement,
     Constraint,
 )
-from .candidates import Candidate, OsCandidate, InstallableCandidate
+from .candidates import DryMode, Candidate, OsCandidate, InstallableCandidate
 from .resolver import PhxResolver, CandidatesDict
 from .required_use import parse_required_use
 from . import build_layer
+from . import sbom
 
 T = TypeVar("T")
+
+
+def get_phoenix_ver() -> str:
+    # ignore any abbrevs that may possibly be emitted if version is taken with `git describe`
+    return os.environ["PHOENIX_VER"].split("-", 1)[0]
 
 
 def parse_requirements(s: str, req_constructor: Callable[[str, list[Constraint]], T]) -> list[T]:
@@ -71,8 +79,7 @@ def parse_namever(namever: str) -> Constraint:
 def require_bool(dct: dict[str, Any], key: str, default: bool) -> bool:
     val = dct.get(key, default)
     if not isinstance(val, bool):
-        logger.error(f"'{key}' should be bool but got {val} ({val.__class__})")
-        sys.exit(1)
+        die(f"'{key}' should be bool but got {val} ({val.__class__})")
     return val
 
 
@@ -80,7 +87,7 @@ class PortManager:
     def __init__(
         self,
         argv: Sequence[str],
-        dry: bool = False,
+        dry: DryMode = DryMode.OFF,
         ports_dir: str | None = None,
         ports_yamls: str | None = None,
         find_ports: Callable[[str], Generator[tuple[dict[str, str], Path]]]
@@ -110,7 +117,7 @@ class PortManager:
         )
         self.find_ports = find_ports if find_ports else build_layer.find_ports
 
-        self.ports_installed: list[Candidate] = []
+        self.ports_installed: list[InstallableCandidate] = []
         self.ports_skipped: list[str] = []
         self._state_dir = Path(state_dir) if state_dir else None
         self.stale_ports: set[str] = set()
@@ -143,7 +150,7 @@ class PortManager:
         for port, def_path in self.find_ports(self.args.ports_dir):
             name, version = parse_namever(port["namever"])
 
-            req = parse_requirements(port["requires"], BaseRequirement)
+            req = parse_requirements(port["depends"], BaseRequirement)
             req += parse_requirements(port["supports"], BaseRequirement)
 
             conflicts = parse_requirements(
@@ -161,16 +168,34 @@ class PortManager:
             required_use_str = port.get("required_use", "")
             required_use_exprs = parse_required_use(required_use_str)
 
+            if "source" in port:
+                archive_filenames = port["archive_filenames"].split()
+                sources = {
+                    "tarball": {
+                        "origin": f"{port['source']}/{archive_filenames[-1]}",
+                        "mirror": f"{build_env()['PORTS_MIRROR_BASEURL']}/{archive_filenames[0]}",
+                    }
+                }
+            else:
+                sources = {
+                    "git": {"rev": port["git_rev"], "source": port["git_source"]}
+                }
+
             self.add_candidate(
                 InstallableCandidate(
                     name,
                     version,
                     req,
                     conflicts,
-                    str(def_path),
                     available_flags,
                     port["desc"],
-                    required_use=required_use_exprs,
+                    required_use_exprs,
+                    definition_path=str(def_path),
+                    license=port["license"],
+                    sha256=port["sha256"],
+                    sources=sources,
+                    cpe23=port["cpe23"],
+                    # TODO: add purl?
                 )
             )
 
@@ -193,8 +218,12 @@ class PortManager:
                         if req.name not in mapping:
                             continue
                         dep_cand = mapping[req.name]
-                        new_flags = set(req.propagated_use_flags) - set(dep_cand.use_flags)
-                        dep_cand.set_use_flags(req.propagated_use_flags, origin=str(cand))
+                        new_flags = set(req.propagated_use_flags) - set(
+                            dep_cand.use_flags
+                        )
+                        dep_cand.set_use_flags(
+                            req.propagated_use_flags, origin=str(cand)
+                        )
                         if new_flags:
                             changed = True
 
@@ -337,12 +366,10 @@ class PortManager:
         enable_tests = require_bool(ports_dict, "tests", True)
 
         if "ports" not in ports_dict or not ports_dict["ports"]:
-            logger.error("no ports to install? (`ports:` not present in ports.yaml)")
-            sys.exit(1)
+            die("no ports to install? (`ports:` not present in ports.yaml)")
 
         if not isinstance(ports_dict["ports"], list):
-            logger.error("'ports' should be a list")
-            sys.exit(1)
+            die("'ports' should be a list")
 
         cands: dict[str, InstallableCandidate] = dict()
 
@@ -350,8 +377,7 @@ class PortManager:
         if not isinstance(disabled_ports_list, list) or any(
             not isinstance(i, str) for i in disabled_ports_list
         ):
-            logger.error("'disabled-ports' should be a list of port names (strings)")
-            sys.exit(1)
+            die("'disabled-ports' should be a list of port names (strings)")
         disabled_ports = set(disabled_ports_list)
 
         for port in ports_dict["ports"]:
@@ -362,8 +388,7 @@ class PortManager:
                 port_name = port["name"]
 
             if port_name not in self.discovered_ports:
-                logger.error("unrecognized port:", port_name)
-                sys.exit(1)
+                die("unrecognized port:", port_name)
 
             if port_name in disabled_ports:
                 logger.warning(f"Skipping {port_name} build due to disabled-ports")
@@ -379,15 +404,17 @@ class PortManager:
                 if ver in port_cands:
                     cand = port_cands[ver]
                 else:
-                    logger.error(
+                    die(
                         f"Version '{ver}' for '{port_name}' not found. Possible choices: {list(port_cands.keys())}"
                     )
-                    sys.exit(1)
             else:
                 # get latest cand version
                 cand = sorted(
                     port_cands.values(), key=lambda c: c.version, reverse=True
                 )[0]
+
+            if not isinstance(cand, InstallableCandidate):
+                die(f"{cand} is not installable!")
 
             if isinstance(port, dict):
                 if not require_bool(port, "if", True):
@@ -399,10 +426,6 @@ class PortManager:
                 use_flags = port.get("use", None)
                 if use_flags:
                     cand.set_use_flags(use_flags)
-
-            if not isinstance(cand, InstallableCandidate):
-                logger.error(f"{cand} is not installable!")
-                sys.exit(1)
 
             cands[str(cand)] = cand
 
@@ -481,6 +504,9 @@ class PortManager:
         logger.info(f"Done ({stop - start:.2f} s)")
         self.print_install_summary()
 
+        if self.dry == DryMode.OFF:
+            sbom.write_fragments(self.ports_installed, self.stale_ports)
+
     def cmd_validate(self) -> None:
         start = time.time()
         self.discover_ports()
@@ -543,9 +569,16 @@ environment variables:
             self.roll_logs = True
         if build_layer.env_to_bool("BUILD_ALL_PORTS"):
             self.build_all = True
+
+        # WARN: don't assume any self.dry default, as it could be set in tests
+        # in the PortManager constructor
+        pm_dry = os.getenv("PM_DRY")
+        if pm_dry:
+            self.dry = DryMode(int(pm_dry))
         if args.dry:
-            logger.warning("Dry run")
-            self.dry = True
+            self.dry = DryMode.FULL_DRY
+        if self.dry != DryMode.OFF:
+            logger.warning(f"Dry run ({self.dry.value}: {self.dry.name})")
 
         return args
 

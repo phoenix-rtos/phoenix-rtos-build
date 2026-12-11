@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 from collections.abc import Collection, Generator, Sequence
 
 import os
-import sys
 
 from pathlib import Path
 
@@ -24,10 +23,11 @@ import json
 import jinja2
 import yaml
 
-from .logger import logger, render_process_log
+from build_core import die, parse_env
+from build_core.logger import logger, render_process_log
 
 if TYPE_CHECKING:
-    from .candidates import Candidate
+    from .candidates import InstallableCandidate
 
 
 PORT_MGMT_DIR = Path(__file__).parent
@@ -60,8 +60,7 @@ def find_ports(ports_dir: str) -> Generator[tuple[dict[str, str], Path]]:
         )
 
         if result.returncode != 0:
-            logger.error(f"during loading of {port_def}:\n{result.stdout}")
-            sys.exit(1)
+            die(f"during loading of {port_def}:\n{result.stdout}")
 
         dct = json.loads(result.stdout)
         logger.debug(dct)
@@ -180,10 +179,9 @@ def init_build_log_path(env: dict[str, str]) -> str:
 
 
 def prepare_cand(
-    cand: Candidate, env: dict[str, str], roll_logs: bool
+    cand: InstallableCandidate, env: dict[str, str], roll_logs: bool
 ) -> dict[str, str]:
-    """Invokes port_prepare.sh on a candidate. Captures the resulting shell
-    environment"""
+    """Invokes port_prepare.sh on a candidate. Returns the shell environment for the port build phase"""
     log_file_path = get_prepare_log_path(env)
 
     r_fd, w_fd = os.pipe()
@@ -206,25 +204,14 @@ def prepare_cand(
     )
 
     if proc.wait() != 0:
-        logger.error(f"Failed to prepare {cand}. Full logs written to {log_file_path}")
-        sys.exit(1)
+        die(f"Failed to prepare {cand}. Full logs written to {log_file_path}")
 
     os.close(w_fd)
     with os.fdopen(r_fd) as r:
-        env_output = r.read()
-
-    # port_prepare outputs sanitized environment for future build_cand invocation
-    build_env = dict()
-
-    for line in env_output.split("\0"):
-        if "=" in line:
-            key, value = line.split("=", 1)
-            build_env[key] = value
-
-    return build_env
+        return parse_env(r.read(), null_terminated=True)
 
 
-def clean_cand(cand: Candidate, env: dict[str, str]):
+def clean_cand(cand: InstallableCandidate, env: dict[str, str]):
     """Invokes port_clean.sh on a candidate"""
     result = subprocess.run(
         ["bash", str(PORT_MGMT_DIR / "port_clean.sh"), cand.definition_path],
@@ -234,11 +221,10 @@ def clean_cand(cand: Candidate, env: dict[str, str]):
         stderr=subprocess.STDOUT,
     )
     if result.returncode != 0:
-        logger.error(f"Failed to clean {cand}:\n{result.stdout}")
-        sys.exit(1)
+        die(f"Failed to clean {cand}:\n{result.stdout}")
 
 
-def build_cand(cand: Candidate, env: dict[str, str], roll_logs: bool):
+def build_cand(cand: InstallableCandidate, env: dict[str, str], roll_logs: bool):
     """Invokes port_build.sh on a candidate"""
     log_file_path = init_build_log_path(env)
 
@@ -260,5 +246,4 @@ def build_cand(cand: Candidate, env: dict[str, str], roll_logs: bool):
     retcode = proc.wait()
 
     if retcode != 0:
-        logger.error(f"Failed to build {cand}. Full logs written to {log_file_path}")
-        sys.exit(1)
+        die(f"Failed to build {cand}. Full logs written to {log_file_path}")

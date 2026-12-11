@@ -1,0 +1,394 @@
+{
+  "components": [
+    {
+      "bom-ref": "app",
+      "components": [
+        {
+          "bom-ref": "app/tinylib",
+          "licenses": [
+            {
+              "expression": "MIT"
+            }
+          ],
+          "name": "tinylib",
+          "purl": "pkg:github/example/tinylib@2.1",
+          "supplier": {
+            "name": "Example"
+          },
+          "type": "library",
+          "version": "2.1"
+        }
+      ],
+      "copyright": "SPDX-FileCopyrightText: 2026 Example Corp",
+      "evidence": {
+        "copyright": [
+          {
+            "text": "SPDX-FileCopyrightText: 2026 Example Corp"
+          }
+        ],
+        "licenses": [
+          {
+            "acknowledgement": "declared",
+            "expression": "(MIT)"
+          }
+        ],
+        "occurrences": [
+          {
+            "location": "/bin/app"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0a24fb10198682ecd584db7c8068794b16d99258dde27af8152ad0eb4a84b6f4"
+        }
+      ],
+      "licenses": [
+        {
+          "acknowledgement": "concluded",
+          "expression": "MIT"
+        }
+      ],
+      "name": "app",
+      "properties": [
+        {
+          "name": "phoenix:repository",
+          "value": "apps"
+        },
+        {
+          "name": "phoenix:source",
+          "value": "apps/app"
+        }
+      ],
+      "purl": "pkg:generic/phoenix-rtos/app@3.4.0",
+      "supplier": {
+        "name": "Phoenix Systems",
+        "url": [
+          "https://phoenix-rtos.com"
+        ]
+      },
+      "type": "application",
+      "version": "3.4.0"
+    },
+    {
+      "bom-ref": "wifi-fw",
+      "components": [
+        {
+          "bom-ref": "wifi-fw/fw.bin",
+          "evidence": {
+            "occurrences": [
+              {
+                "location": "/lib/firmware/fw.bin"
+              }
+            ]
+          },
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "9613eb2ab0454388fed75f6684adf785586ac27c0d9a14219548b1020847223e"
+            }
+          ],
+          "name": "fw.bin",
+          "type": "file"
+        }
+      ],
+      "name": "wifi-fw",
+      "properties": [
+        {
+          "name": "phoenix:source",
+          "value": "blob"
+        }
+      ],
+      "supplier": {
+        "name": "Chip Inc"
+      },
+      "type": "firmware",
+      "version": "1.0"
+    },
+    {
+      "bom-ref": "libfoo",
+      "evidence": {
+        "licenses": [
+          {
+            "acknowledgement": "declared",
+            "expression": "(BSD-3-Clause)"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3213244fb8a3fecdecf01b10b5cb1b1c853dde9d7e9f232bd6e001c442951185"
+        }
+      ],
+      "name": "libfoo",
+      "properties": [
+        {
+          "name": "phoenix:source",
+          "value": "libs/foo"
+        }
+      ],
+      "purl": "pkg:generic/phoenix-rtos/libfoo@3.4.0",
+      "supplier": {
+        "name": "Phoenix Systems",
+        "url": [
+          "https://phoenix-rtos.com"
+        ]
+      },
+      "type": "library",
+      "version": "3.4.0"
+    },
+    {
+      "bom-ref": "libphoenix",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a021e75ade56c82e079b245dde8b84403e680b606544a8d18d83fd177945b8a9"
+        }
+      ],
+      "licenses": [
+        {
+          "acknowledgement": "concluded",
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "libphoenix",
+      "properties": [
+        {
+          "name": "phoenix:source",
+          "value": "src/libphoenix"
+        }
+      ],
+      "purl": "pkg:generic/phoenix-rtos/libphoenix@3.4.0",
+      "supplier": {
+        "name": "Phoenix Systems",
+        "url": [
+          "https://phoenix-rtos.com"
+        ]
+      },
+      "type": "library",
+      "version": "3.4.0"
+    },
+    {
+      "bom-ref": "vendor-sdk",
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "abababababababababababababababababababababababababababababababab"
+            }
+          ],
+          "type": "vcs",
+          "url": "https://example.com/vendor-sdk.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3597a65907dce21f76affc4ed8f6420915ed652a8ef3040bff1d057788f85e9b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "name": "LicenseRef-Vendor-EULA",
+            "text": {
+              "content": "Vendor EULA: all rights reserved\n",
+              "contentType": "text/plain"
+            }
+          }
+        }
+      ],
+      "name": "vendor-sdk",
+      "properties": [
+        {
+          "name": "phoenix:source",
+          "value": "ports/vendor-sdk"
+        }
+      ],
+      "purl": "pkg:generic/vendor-sdk@5.0",
+      "supplier": {
+        "name": "vendor-sdk"
+      },
+      "type": "library",
+      "version": "5.0"
+    },
+    {
+      "bom-ref": "zlib",
+      "cpe": "cpe:2.3:a:zlib:zlib:1.3:*:*:*:*:*:*:*",
+      "evidence": {
+        "licenses": [
+          {
+            "acknowledgement": "declared",
+            "expression": "(Zlib)"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "abababababababababababababababababababababababababababababababab"
+            }
+          ],
+          "type": "distribution",
+          "url": "https://example.com/zlib.tar.gz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d70b9249bc1e139fe690e6232379a5361fbce6079c01290b78646bb74fcc3522"
+        }
+      ],
+      "licenses": [
+        {
+          "acknowledgement": "concluded",
+          "expression": "Zlib"
+        }
+      ],
+      "name": "zlib",
+      "properties": [
+        {
+          "name": "phoenix:source",
+          "value": "ports/zlib"
+        }
+      ],
+      "supplier": {
+        "name": "zlib"
+      },
+      "type": "library",
+      "version": "1.3"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "libfoo",
+        "libphoenix",
+        "vendor-sdk",
+        "zlib"
+      ],
+      "ref": "app"
+    },
+    {
+      "dependsOn": [
+        "app",
+        "wifi-fw"
+      ],
+      "ref": "firmware"
+    },
+    {
+      "ref": "libfoo"
+    },
+    {
+      "ref": "libphoenix"
+    },
+    {
+      "dependsOn": [
+        "zlib"
+      ],
+      "ref": "vendor-sdk"
+    },
+    {
+      "ref": "wifi-fw"
+    },
+    {
+      "ref": "zlib"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "Phoenix Systems"
+      }
+    ],
+    "component": {
+      "bom-ref": "firmware",
+      "components": [
+        {
+          "bom-ref": "firmware#phoenix.img",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "6105d6cc76af400325e94d588ce511be5bfdbb73b437dc51eca43917d7a43e3d"
+            }
+          ],
+          "name": "phoenix.img",
+          "type": "file"
+        }
+      ],
+      "copyright": "Copyright 2026 Phoenix Systems",
+      "licenses": [
+        {
+          "acknowledgement": "concluded",
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "phoenix-rtos-test-target",
+      "properties": [
+        {
+          "name": "phoenix:os-version",
+          "value": "3.4.0"
+        }
+      ],
+      "supplier": {
+        "name": "Phoenix Systems",
+        "url": [
+          "https://phoenix-rtos.com"
+        ]
+      },
+      "type": "firmware",
+      "version": "3.4.0"
+    },
+    "lifecycles": [
+      {
+        "phase": "build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "phoenix:family",
+        "value": "armv7a7"
+      },
+      {
+        "name": "phoenix:mmu",
+        "value": "y"
+      },
+      {
+        "name": "phoenix:sbom-scope",
+        "value": "image"
+      },
+      {
+        "name": "phoenix:target",
+        "value": "test-target"
+      }
+    ],
+    "supplier": {
+      "name": "Phoenix Systems",
+      "url": [
+        "https://phoenix-rtos.com"
+      ]
+    },
+    "timestamp": "2026-01-01T00:00:00+00:00",
+    "tools": {
+      "components": [
+        {
+          "group": "phoenix-rtos-build",
+          "name": "generate_sbom.py",
+          "type": "application",
+          "version": "3.4.0"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:00000000-0000-0000-0000-000000000001",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6"
+}

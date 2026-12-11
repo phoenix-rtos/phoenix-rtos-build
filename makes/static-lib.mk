@@ -12,6 +12,7 @@
 # - LOCAL_CFLAGS  - additional CFLAGS for current component compilation
 # - LOCAL_CXXFLAGS  - additional CXXFLAGS for current component compilation
 # - LOCAL_PORTS_VERSIONS - additional ports configuration for current component compilation
+# - SBOM_VERSION, LICENSE, CPE, PURL, LOCAL_SBOM - SBOM metadata, passed to generate-sbom.mk
 #
 
 
@@ -108,9 +109,18 @@ $(NAME) $(NAME)-clean: NAME:=$(NAME)
 ALL_COMPONENTS += $(NAME)
 
 include $(MAKES_PATH)/check-ports.mk
+SBOM_ARTIFACTS := $(LIBNAME)
+SBOM_DEPS := $(DEPS)
+SBOM_TYPE := static-lib
+include $(MAKES_PATH)/generate-sbom.mk
+$(NAME): $(SBOM_FRAG)
 
 # cleaning vars to avoid strange errors
 NAME :=
+CPE :=
+LICENSE :=
+PURL :=
+LOCAL_SBOM :=
 LOCAL_SRCS :=
 undefine LOCAL_DIR # need to treat LOCAL_DIR="" as a valid (set-extenally) value
 LOCAL_HEADERS :=
