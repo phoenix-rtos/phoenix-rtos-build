@@ -21,16 +21,19 @@ import yaml
 import jinja2
 
 import syspage
-from nvm_config import FlashMemory, read_nvm, find_target_part
+from nvm_config import FlashMemory, Partition, read_nvm, find_target_part
+from image_manifest import ContentEntry, Records, collect_records
 from strip import ElfParser, PhFlags, PhType
 
-VERSION = (1, 1, 0)
+VERSION = (1, 2, 0)
 
 
 # global consts (taken from env/commandline)
 TARGET: str
 SIZE_PAGE: int
 PREFIX_BOOT: Path
+PREFIX_PROJECT: Path
+IMAGE_BUILDER_RECORDS: Path
 PREFIX_ROOTFS: Path
 PREFIX_PROG_STRIPPED: Path
 PLO_SCRIPT_DIR: Path
@@ -740,7 +743,14 @@ def write_image(contents: List[ProgInfo], img_out_name: Path, img_max_size: int,
                  img_size, img_max_size, img_size / 1024, 100 * img_size // img_max_size)
 
     assert img_size <= img_max_size, f"Partition image exceeds total size {img_size} > {img_max_size}"
+
     return 0
+
+
+def record_image_with_contents(records: Records, img_path: Path, contents: List[ProgInfo], part: Optional[Partition] = None) -> Path:
+    entries = [ContentEntry.create(prog.path, prog.offs, prog.size, prog.max_size, records.project)
+               for prog in contents]
+    return records.write_image(img_path, entries, part)
 
 
 @dataclass
@@ -785,8 +795,9 @@ class KernelImage:
 
 
 def write_kernel_image(nvm: List[FlashMemory], script_name: str, kernel_elf: Path, load_addr: Optional[int],
-                       img_out_name: Path, img_max_size: int, padding_byte: int) -> int:
-    """Kernel binary image + programs, with the syspage built from the script - embedded in the kernel (plo-less boot)"""
+                       img_out_name: Path, img_max_size: int, padding_byte: int) -> List[ProgInfo]:
+    """Kernel binary image + programs, with the syspage built from the script - embedded in the kernel (plo-less boot).
+    Returns the image contents"""
     target = syspage.get_ploless_target(TARGET)
     try:
         img = KernelImage.from_script(parse_plo_script(nvm, script_name),
@@ -808,7 +819,7 @@ def write_kernel_image(nvm: List[FlashMemory], script_name: str, kernel_elf: Pat
         f.write(data)
 
     logging.info("%s: syspage embedded at offset %#x (size=%u / %u)", img_out_name, sp_offs, len(data), sp_max_size)
-    return 0
+    return img.progs
 
 
 def parse_args() ->argparse.Namespace:
@@ -824,6 +835,8 @@ def parse_args() ->argparse.Namespace:
     parser.add_argument("--target", **env_or_required("TARGET"), help="TARGET identification string")
     parser.add_argument("--size-page", **env_or_required("SIZE_PAGE"), type=int, help="Target page size")
     parser.add_argument("--prefix-boot", **env_or_required("PREFIX_BOOT"), help="boot directory path")
+    parser.add_argument("--prefix-project", **env_or_required("PREFIX_PROJECT"), help="project root directory path")
+    parser.add_argument("--image-records", **env_or_required("IMAGE_BUILDER_RECORDS"), help="directory for records of created images, collected by `manifest`")
     parser.add_argument("--prefix-rootfs", **env_or_required("PREFIX_ROOTFS"), help="boot directory path")
     parser.add_argument("--prefix-prog-stripped", **env_or_required("PREFIX_PROG_STRIPPED"), help="prog.stripped directory path")
     parser.add_argument("--plo-script-dir", **env_or_required("PLO_SCRIPT_DIR"), help="output PLO scripts directory path")
@@ -882,13 +895,20 @@ def parse_args() ->argparse.Namespace:
     disk.add_argument("--part", type=str, action="append", help="Custom partition mapping in format [flash_name:]part_name=img_path")
     disk.add_argument("--out", type=str, dest="out_name", help="Output disk file name (or full path) - default is the name from nvm config")
 
+    manifest = subparsers.add_parser("manifest", help="generate the manifest describing all created images")
+    manifest.add_argument("--out", type=Path, dest="manifest_path", **env_or_required("IMAGE_BUILDER_MANIFEST"),
+                          help="Output manifest path (default: IMAGE_BUILDER_MANIFEST env)")
+    manifest.set_defaults(nvm=None)
+
     args = parser.parse_args()
 
     # set common paths/vars as globals
-    global TARGET, SIZE_PAGE, PREFIX_BOOT, PREFIX_ROOTFS, PREFIX_PROG_STRIPPED, PLO_SCRIPT_DIR
+    global TARGET, SIZE_PAGE, PREFIX_BOOT, PREFIX_PROJECT, IMAGE_BUILDER_RECORDS, PREFIX_ROOTFS, PREFIX_PROG_STRIPPED, PLO_SCRIPT_DIR
     TARGET = args.target
     SIZE_PAGE = args.size_page
     PREFIX_BOOT = Path(args.prefix_boot)
+    PREFIX_PROJECT = Path(args.prefix_project)
+    IMAGE_BUILDER_RECORDS = Path(args.image_records)
     PREFIX_ROOTFS = Path(args.prefix_rootfs)
     PREFIX_PROG_STRIPPED = Path(args.prefix_prog_stripped)
     PLO_SCRIPT_DIR = Path(args.plo_script_dir)
@@ -910,10 +930,14 @@ def main() -> int:
     if args.verbose > 0:
         logging.getLogger().setLevel(logging.DEBUG if args.verbose == 2 else VERBOSE)
 
+    records = Records(IMAGE_BUILDER_RECORDS, PREFIX_PROJECT)
 
     nvm: List[FlashMemory] = []
     if args.nvm:
         nvm = read_nvm(args.nvm)
+        if args.cmd in ("ptable", "partition", "part", "kernel-image", "disk"):
+            for flash in nvm:
+                records.write_layout(flash)
 
     if args.cmd == "ptable":
         for flash in nvm:
@@ -929,7 +953,9 @@ def main() -> int:
             for offs in range(0, ptable_part.size, flash.block_size):
                 progs.append(ProgInfo(ptable_path, offs, ptable_size))
 
-            write_image(progs, PREFIX_BOOT / ptable_part.filename, ptable_part.size, ptable_part.flash.padding_byte)
+            ptable_img = PREFIX_BOOT / ptable_part.filename
+            write_image(progs, ptable_img, ptable_part.size, ptable_part.flash.padding_byte)
+            record_image_with_contents(records, ptable_img, progs, ptable_part)
 
         # errors during ptable creation will raise an exception with problem description
         return 0
@@ -972,10 +998,13 @@ def main() -> int:
                 contents.append(ProgInfo(Path(name), curr_offs, os.path.getsize(name)))
                 curr_offs += contents[-1].size
 
-        return write_image(contents, PREFIX_BOOT / target_part.filename, target_part.size, target_part.flash.padding_byte)
+        part_img = PREFIX_BOOT / target_part.filename
+        write_image(contents, part_img, target_part.size, target_part.flash.padding_byte)
+        record_image_with_contents(records, part_img, contents, target_part)
+        return 0
 
     if args.cmd == "kernel-image":
-        max_size, padding_byte, out_name = 2**32, 0, args.out_name
+        max_size, padding_byte, out_name, target_part = 2**32, 0, args.out_name, None
         if args.part_name:
             target_part = find_target_part(nvm, args.part_name)
             if not target_part:
@@ -986,8 +1015,10 @@ def main() -> int:
             raise ValueError("Output image not defined (use --name and/or --out)")
 
         out_path = Path(out_name) if out_name.startswith("/") else PREFIX_BOOT / out_name
-        return write_kernel_image(nvm, args.script_name, args.kernel_elf, args.load_addr, out_path, max_size,
-                                  padding_byte)
+        progs = write_kernel_image(nvm, args.script_name, args.kernel_elf, args.load_addr, out_path, max_size,
+                                   padding_byte)
+        record_image_with_contents(records, out_path, progs, target_part)
+        return 0
 
     if args.cmd == "disk":
         # support `--part` overrides in format: `[flash_name:]part_name=img_path`
@@ -1006,6 +1037,7 @@ def main() -> int:
                 continue
 
             progs: List[ProgInfo] = []
+            part_imgs: Dict[str, Path] = {}
             for part in flash.parts:
                 if part.empty:  # never try to write the file
                     continue
@@ -1025,16 +1057,25 @@ def main() -> int:
                     continue
 
                 progs.append(ProgInfo(part_img, part.offs, os.path.getsize(part_img), max_size=part.size))
+                part_imgs[part.name] = part_img
 
             disk_path = PREFIX_BOOT / f"{flash.name}.disk"
             if args.out_name:
                 disk_path = Path(args.out_name) if args.out_name.startswith('/') else PREFIX_BOOT / args.out_name
             write_image(progs, disk_path, flash.size, flash.padding_byte)
+            records.write_disk(disk_path, flash.name, part_imgs)
             at_least_one_image_created = True
 
         if not at_least_one_image_created:
             raise ValueError(f"No disk image created - check `name` param ('{args.flash_name}') and NVM config!")
 
+        return 0
+
+    if args.cmd == "manifest":
+        manifest = collect_records(records, TARGET)
+        path = manifest.write(args.manifest_path)
+        logging.verbose("Manifest written to %s (%u devices, %u other images)", path, len(manifest.devices),
+                        len(manifest.images))
         return 0
 
     return 1 # unknown command

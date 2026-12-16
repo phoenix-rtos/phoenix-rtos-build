@@ -7,6 +7,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 
+import hashlib
+import json
 import struct
 
 import pytest
@@ -86,6 +88,18 @@ def test_same_as_syspagen(project, run_ib):
     assert len(img) == 0x4c960
     assert img == expected_image(project)
 
+    meta = json.loads((project.records / "images" / "phoenix-kernel.img.json").read_text())
+    assert meta["sha256"] == hashlib.sha256(img).hexdigest()
+    assert meta["contents"][0]["path"] == f"prog.stripped/{KERNEL}.bin"
+    assert (meta["device"], meta["partition"]) == (None, None)
+
+    # image not targeting any partition (eg. for RAM boot)
+    assert run_ib("manifest") == 0
+    manifest = json.loads((project.boot / "manifest.json").read_text())
+    assert manifest["devices"] == []
+    assert manifest["images"] == [{"image": "boot/phoenix-kernel.img", "image_size": 0x4c960,
+                                   "sha256": meta["sha256"], "contents": meta["contents"]}]
+
 
 def test_partition(project, run_ib):
     assert kernel_image(run_ib, project, "--script", "kernel.yaml", "--name", "kernel") == 0
@@ -94,6 +108,9 @@ def test_partition(project, run_ib):
 
     assert (project.boot / "part_kernel.img").read_bytes() == expected_image(project, padding=b"\xff")
     assert (project.root / "k.img").read_bytes() == expected_image(project, padding=b"\xff")
+    meta = json.loads((project.records / "images" / "k.img.json").read_text())
+    assert (meta["image"], meta["device"], meta["partition"]) == ("k.img", "flash0", "kernel")
+
     with pytest.raises(AssertionError, match="exceeds total size"):
         kernel_image(run_ib, project, "--script", "kernel.yaml", "--name", "small")
 
