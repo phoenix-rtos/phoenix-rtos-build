@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import image_builder as ib  # noqa: E402
 from elfgen import KERNEL_SEGMENTS, make_elf32  # noqa: E402

@@ -18,7 +18,7 @@ import pytest
 
 from conftest import KERNEL
 
-IMAGE_BUILDER = Path(__file__).resolve().parents[1] / "image_builder.py"
+IMAGE_BUILDER = Path(__file__).resolve().parents[2] / "scripts/image_builder.py"
 
 NVM = """
     flash0:
