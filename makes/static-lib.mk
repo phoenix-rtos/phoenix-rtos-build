@@ -52,10 +52,22 @@ OBJS.$(NAME) := $(patsubst %,$(PREFIX_O)%.o,$(basename $(SRCS)))
 # compilation prerequisites - component order-only dependency
 $(OBJS.$(NAME)): | $(DEPS)
 
+# file holding the commands which build this component, see below
+CMD_FILE.$(NAME) := $(PREFIX_O)$(LOCAL_DIR)$(NAME).cmd
+
 # potentially custom CFLAGS/CXXFLAGS/LDFLAGS for compilation and linking
 # add ABS_HEADERS_DIR to CFLAGS/CXXFLAGS to build always using local headers instead of installed ones
-$(OBJS.$(NAME)): CFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CFLAGS) $(LOCAL_CFLAGS) $(call ports_iflags)
-$(OBJS.$(NAME)): CXXFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CXXFLAGS) $(LOCAL_CXXFLAGS) $(call ports_iflags)
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CFLAGS) $(LOCAL_CFLAGS) $(call ports_iflags)
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CXXFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CXXFLAGS) $(LOCAL_CXXFLAGS) $(call ports_iflags)
+
+# rebuild when the flags or the list of sources change, which file timestamps don't show: the objects (and so the
+# archive) depend on the file holding their commands, rewritten when the component is built if they changed.
+# Only the objects depend on it (ARCH takes all prerequisites), so a change rebuilds the whole component
+$(CMD_FILE.$(NAME)): INPUTS:=$(OBJS.$(NAME))
+$(CMD_FILE.$(NAME)): .cmd-file
+	+$(call write_if_changed,$@,$(CC) $(CPPFLAGS) $(CFLAGS) | $(CXX) $(CXXFLAGS) | $(PROJECT_POST_COMPILE) | \
+	  $(AR) $(ARFLAGS) $(INPUTS))
+$(OBJS.$(NAME)): $(CMD_FILE.$(NAME))
 
 # dynamically generated dependencies (file-to-file dependencies)
 DEPS.$(NAME) := $(patsubst %,$(PREFIX_O)%.d,$(SRCS))
@@ -97,7 +109,7 @@ $(NAME): $(NAME)-headers $(LIBNAME)
 
 $(NAME)-clean:
 	@echo "cleaning $(NAME)"
-	@rm -rf $(OBJS.$(NAME)) $(DEPS.$(NAME)) $(INSTALLED_HEADERS.$(NAME)) $(INSTALLED_HEADERS_TREE.$(NAME)) $(PREFIX_A)$(NAME).a
+	@rm -rf $(OBJS.$(NAME)) $(DEPS.$(NAME)) $(CMD_FILE.$(NAME)) $(INSTALLED_HEADERS.$(NAME)) $(INSTALLED_HEADERS_TREE.$(NAME)) $(PREFIX_A)$(NAME).a
 
 # no installation for static libs
 $(NAME)-install: $(NAME) ;
