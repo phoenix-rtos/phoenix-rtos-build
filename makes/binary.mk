@@ -64,12 +64,24 @@ PORTS_CXXFLAGS := $(PORTS_CFLAGS)
 DEPS += $(DEP_LIBS)
 $(OBJS.$(NAME)): | $(DEPS)
 
+# file holding the commands which build this component, see below
+CMD_FILE.$(NAME) := $(PREFIX_O)$(LOCAL_DIR)$(NAME).cmd
+
 # potentially custom CFLAGS/CXXFLAGS/LDFLAGS for compilation and linking
 # add ABS_HEADERS_DIR to CFLAGS/CXXFLAGS as a first -I path to build always using local headers instead of installed ones
-$(OBJS.$(NAME)): CFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CFLAGS) $(LOCAL_CFLAGS) $(PORTS_CFLAGS)
-$(OBJS.$(NAME)): CXXFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CXXFLAGS) $(LOCAL_CXXFLAGS) $(PORTS_CXXFLAGS)
-$(PREFIX_PROG)$(NAME): LDFLAGS:=$(LDFLAGS) $(LOCAL_LDFLAGS)
-$(PREFIX_PROG)$(NAME): LDLIBS:=$(LOCAL_LDLIBS) $(LDLIBS)
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CFLAGS) $(LOCAL_CFLAGS) $(PORTS_CFLAGS)
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CXXFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CXXFLAGS) $(LOCAL_CXXFLAGS) $(PORTS_CXXFLAGS)
+$(PREFIX_PROG)$(NAME) $(CMD_FILE.$(NAME)): LDFLAGS:=$(LDFLAGS) $(LOCAL_LDFLAGS)
+$(PREFIX_PROG)$(NAME) $(CMD_FILE.$(NAME)): LDLIBS:=$(LOCAL_LDLIBS) $(LDLIBS)
+
+# rebuild when the flags or the list of sources or libraries change, which file timestamps don't show: the objects
+# (and so the binary) depend on the file holding their commands, rewritten when the component is built if they changed.
+# Only the objects depend on it (LINK takes all prerequisites), so a change rebuilds the whole component
+$(CMD_FILE.$(NAME)): INPUTS:=$(OBJS.$(NAME)) $(RESOLVED_LIBS)
+$(CMD_FILE.$(NAME)): .cmd-file
+	+$(call write_if_changed,$@,$(CC) $(CPPFLAGS) $(CFLAGS) | $(CXX) $(CXXFLAGS) | $(PROJECT_POST_COMPILE) | \
+	  $(LD) $(LDFLAGS) $(INPUTS) $(LDLIBS) | $(PROJECT_POST_LINK))
+$(OBJS.$(NAME)): $(CMD_FILE.$(NAME))
 
 # dynamically generated dependencies (file-to-file dependencies)
 DEPS.$(NAME) := $(patsubst %,$(PREFIX_O)%.d,$(SRCS))
@@ -106,7 +118,7 @@ $(NAME): $(NAME)-headers $(PREFIX_PROG_STRIPPED)$(NAME)
 
 $(NAME)-clean:
 	@echo "cleaning $(NAME)"
-	@rm -rf $(OBJS.$(NAME)) $(DEPS.$(NAME)) $(PREFIX_PROG)$(NAME) $(PREFIX_PROG_STRIPPED)$(NAME) $(INSTALLED_HEADERS.$(NAME)) $(INSTALLED_HEADERS_TREE.$(NAME))
+	@rm -rf $(OBJS.$(NAME)) $(DEPS.$(NAME)) $(CMD_FILE.$(NAME)) $(PREFIX_PROG)$(NAME) $(PREFIX_PROG_STRIPPED)$(NAME) $(INSTALLED_HEADERS.$(NAME)) $(INSTALLED_HEADERS_TREE.$(NAME))
 
 # install into the root filesystem
 LOCAL_INSTALL_PATH := $(or $(LOCAL_INSTALL_PATH),$(DEFAULT_INSTALL_PATH))
