@@ -1,0 +1,39 @@
+Makefile.common
+  s_47c24fc1ffb19c::t_f32dd7d9c31be4 279-280,283-284
+target/aarch64.mk
+  s_47c24fc1ffb19c::t_b4d14699dadb92 24
+target/armv7a.mk
+  s_47c24fc1ffb19c::t_781d552951de6a 30
+target/armv7m.mk
+  s_47c24fc1ffb19c::t_03410774059ea8 46
+target/armv7r.mk
+  s_47c24fc1ffb19c::t_b60cc3390714d4 41
+target/armv8m.mk
+  s_47c24fc1ffb19c::t_d00b93d2670c45 64
+target/armv8r.mk
+  s_47c24fc1ffb19c::t_3b9ce93847d2f8 39
+target/host.mk
+  s_47c24fc1ffb19c::t_6fc525bcd68385 18
+target/ia32.mk
+  s_47c24fc1ffb19c::t_467552f5952368 21
+target/riscv64.mk
+  s_47c24fc1ffb19c::t_431c668de3a7d6 31
+target/sparcv8leon.mk
+  s_47c24fc1ffb19c::t_f219b8c7927ee7 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f001446299a8d2e39f077bbfc6ffb8b59363e8e6",
+  "prompts": {},
+  "sessions": {
+    "s_47c24fc1ffb19c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "875d198e-c634-4c26-ac46-04cd184930db",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
