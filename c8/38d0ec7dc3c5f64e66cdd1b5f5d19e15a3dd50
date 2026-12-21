@@ -1,0 +1,19 @@
+build.sh
+  s_47c24fc1ffb19c::t_33ff5f4257401d 13-19,275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c838d0ec7dc3c5f64e66cdd1b5f5d19e15a3dd50",
+  "prompts": {},
+  "sessions": {
+    "s_47c24fc1ffb19c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "875d198e-c634-4c26-ac46-04cd184930db",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
