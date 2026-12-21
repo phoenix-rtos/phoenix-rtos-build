@@ -38,8 +38,6 @@ reset_env() {
 	STRIP="${EXPORT_STRIP}"
 	export CFLAGS LDFLAGS STRIP
 
-	export PORTS_MIRROR_BASEURL="https://files.phoesys.com/ports/"
-
 	export PKG_CONFIG="pkg-config --static"
 
 	if [ -n "$PORTS_INSTALL_STRIPPED" ] && [ "$PORTS_INSTALL_STRIPPED" = "n" ]; then

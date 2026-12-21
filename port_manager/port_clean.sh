@@ -18,7 +18,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/port_internal.subr"
 load_port_def "${def_path}"
 
 # shellcheck disable=2154 # name, version loaded from port.def.sh
-PREFIX_PORT_BUILD="${PREFIX_BUILD?}/port-sources/${name}-${version}"
+PREFIX_PORT_BUILD="${PREFIX_PORT_SOURCES?}/${name}-${version}"
 
 echo "CLEAN: ${name}-${version}"
 
