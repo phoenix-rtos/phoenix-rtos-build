@@ -27,7 +27,7 @@ LDFLAGS :=
 LDFLAGS_PREFIX :=
 
 # supported languages
-LANGUAGE_EXTENSIONS := %.c %.cc %.cpp
+LANGUAGE_EXTENSIONS := %.c %.cc %.cpp %.S
 
 # specific "-Ox" flag can be set globally for project by setting OLVL variable
 ifneq ($(filter-out -O%,$(OLVL)),)
