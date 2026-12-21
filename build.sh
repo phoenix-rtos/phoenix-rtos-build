@@ -77,7 +77,10 @@ AS=${CROSS}as
 LD=${CROSS}ld
 AR=${CROSS}ar
 
-MAKEFLAGS="--no-print-directory -j 9"
+# parallel make jobs: one per CPU available to this process, unless set by the caller
+# (nproc respects the cpuset of a container and getconf does not, but macOS has only getconf)
+: "${JOBS:=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
+MAKEFLAGS="--no-print-directory -j $JOBS"
 
 # export flags for ports - call make only after all necessary env variables are already set
 EXPORT_CFLAGS="$(make -f phoenix-rtos-build/Makefile.common export-cflags)"
