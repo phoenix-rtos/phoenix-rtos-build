@@ -15,7 +15,7 @@ OLVL ?= -O2
 CFLAGS += -fomit-frame-pointer
 
 AR := $(CROSS)ar
-ARFLAGS := -r
+ARFLAGS := -rc
 
 LD := $(CROSS)gcc
 LDFLAGS_PREFIX := -Wl,
