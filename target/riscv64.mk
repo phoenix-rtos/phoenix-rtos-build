@@ -28,7 +28,7 @@ CFLAGS += -fomit-frame-pointer -mcmodel=medany
 CXXFLAGS := $(CFLAGS)
 
 AR := $(CROSS)ar
-ARFLAGS := -r
+ARFLAGS := -rc
 
 LD := $(CROSS)gcc
 LDFLAGS_PREFIX := -Wl,
