@@ -21,7 +21,7 @@ CFLAGS += -mcpu=$(cpu) -mtune=$(cpu) -fomit-frame-pointer -mstrict-align -mno-ou
 CXXFLAGS := $(CFLAGS)
 
 AR := $(CROSS)ar
-ARFLAGS := -r
+ARFLAGS := -rc
 
 LD := $(CROSS)gcc
 LDFLAGS_PREFIX := -Wl,

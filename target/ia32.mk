@@ -18,7 +18,7 @@ CFLAGS += -m32 -march=i586 -mtune=generic -mno-mmx -mno-sse -fno-pic -fno-pie\
 CXXFLAGS := $(CFLAGS)
 
 AR := $(CROSS)ar
-ARFLAGS := -r
+ARFLAGS := -rc
 
 LD := $(CROSS)gcc
 LDFLAGS_PREFIX := -Wl,
