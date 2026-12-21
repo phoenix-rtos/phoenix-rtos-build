@@ -15,3 +15,15 @@ LIBS := $(2)
 DEP_LIBS := $(3)
 include $(binary.mk)
 endef
+
+# Writes TEXT into FILE unless FILE already holds it - for recipes of files that stand for a piece of build
+# configuration: make checks the timestamp again after the recipe, so the dependents of an unchanged file are not
+# rebuilt.  The markers keep an empty or prefix-matching old content from comparing equal.
+# Start the recipe with "+": make -n and -q have to know whether the file changes.
+# $(call write_if_changed,FILE,TEXT)
+write_if_changed = $(if $(subst ^~$(file <$(1))~^,,^~$(2)~^),$(shell mkdir -p "$(dir $(1))")$(file >$(1),$(2)))
+
+# always "remade" - the prerequisite that makes the recipe of a write_if_changed file run on every build
+.PHONY: .cmd-file
+.cmd-file: ;
+
