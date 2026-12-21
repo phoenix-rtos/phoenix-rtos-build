@@ -10,7 +10,13 @@
 #
 
 set -e
-ORIG_ENV="$(env)"
+
+# the environment this script was started with, as NAME=value words - the host tools are built in it
+ORIG_ENV=()
+for _var in $(compgen -e); do
+	ORIG_ENV+=("$_var=${!_var}")
+done
+unset _var
 
 # Colon-separated list of dirs to overlay the default rootFS.
 # It can be overwritten by build.project scripts.
@@ -170,10 +176,10 @@ elif [ -z "$INTERCEPT_BUILD_TARGET_DIR" ] && [ -z "$INTERCEPT_REPORT_COMMAND" ];
 
 	# Exec build one more time with bear on top
 	if [[ "$(bear --version 2>&1)" == "bear 2."* ]]; then
-		exec bear --append "$0" "${ARGS[@]}"
+		exec env -i "${ORIG_ENV[@]}" bear --append "$0" "${ARGS[@]}"
 	else
 		# versions 3.*.*
-		exec bear --append -- "$0" "${ARGS[@]}"
+		exec env -i "${ORIG_ENV[@]}" bear --append -- "$0" "${ARGS[@]}"
 	fi
 fi
 
@@ -266,7 +272,7 @@ fi
 if [ "${B_HOST}" = "y" ]; then
 	if [ "$TARGET" != "$_TARGET_FOR_HOST_BUILD" ]; then
 		# if not already building for host - re-exec with clean env
-		(env "$ORIG_ENV" NOSAN=1 TARGET=$_TARGET_FOR_HOST_BUILD ./phoenix-rtos-build/build.sh host)
+		(env -i "${ORIG_ENV[@]}" NOSAN=1 TARGET="$_TARGET_FOR_HOST_BUILD" ./phoenix-rtos-build/build.sh host)
 	else
 		source ./phoenix-rtos-build/build-host-tools.sh
 	fi
