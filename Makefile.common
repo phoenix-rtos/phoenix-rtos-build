@@ -247,9 +247,12 @@ help:
 #
 
 
+# the archive is created anew: "ar -r" on an existing one keeps the objects
+# of sources that have been removed since
 ARCH =  $(SIL)@mkdir -p $(@D); \
 	printf "AR  %-24s\n" "$(@F)"; \
-	$(AR) $(ARFLAGS) $@ $^ 2>/dev/null
+	rm -f "$@.pre"; \
+	$(AR) $(ARFLAGS) "$@.pre" $^ && mv "$@.pre" "$@"
 
 # --whole-archive is needed for linker to always find constructors in .a files
 LINK = $(SIL)mkdir -p $(@D); \
