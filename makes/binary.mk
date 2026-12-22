@@ -78,7 +78,7 @@ $(PREFIX_PROG)$(NAME) $(CMD_FILE.$(NAME)): LDLIBS:=$(LOCAL_LDLIBS) $(LDLIBS)
 
 # rebuild when the flags or the list of sources or libraries change, which file timestamps don't show: the objects
 # (and so the binary) depend on the file holding their commands, rewritten when the component is built if they changed.
-# Only the objects depend on it (LINK takes all prerequisites), so a change rebuilds the whole component
+# Only the objects depend on it (linking takes all prerequisites), so a change rebuilds the whole component
 $(CMD_FILE.$(NAME)): INPUTS:=$(OBJS.$(NAME)) $(RESOLVED_LIBS)
 $(CMD_FILE.$(NAME)): .cmd-file
 	+$(call write_if_changed,$@,$(CC) $(CPPFLAGS) $(CFLAGS) | $(CXX) $(CXXFLAGS) | $(PROJECT_POST_COMPILE) | \
@@ -101,13 +101,10 @@ ifneq ($(filter-out $(PREFIX_H)%, $(INSTALLED_HEADERS.$(NAME)) $(INSTALLED_HEADE
 endif
 
 $(INSTALLED_HEADERS.$(NAME)): $(PREFIX_H)%.h: $(LOCAL_DIR)%.h
-	$(HEADER)
 
 # rule for linking binary
-# NOTE: if applied globally, we could remove the $(LINK) variable and put explicit commands here
 # NOTE: disabled $(PHOENIXLIB) direct dependency until it can be removed from $(LIBS)
 $(PREFIX_PROG)$(NAME): $(OBJS.$(NAME)) $(RESOLVED_LIBS) # $(PHOENIXLIB)
-	$(LINK)
 
 # create component phony targets
 .PHONY: $(NAME) $(NAME)-headers $(NAME)-clean $(NAME)-install
@@ -132,7 +129,6 @@ endif
 
 $(NAME)-install: $(NAME) $(PREFIX_ROOTFS)$(LOCAL_INSTALL_PATH)/$(NAME)
 $(PREFIX_ROOTFS)$(LOCAL_INSTALL_PATH)/$(NAME): $(ROOTFS_BIN_SRC)
-	$(INSTALL_FS)
 
 # necessary for NAME variable to be correctly set in recepies
 $(NAME) $(NAME)-clean: NAME:=$(NAME)
