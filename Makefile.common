@@ -180,6 +180,20 @@ CXXFLAGS += -ggdb3
 CFLAGS += $(OLVL)
 CXXFLAGS += $(OLVL)
 
+# PHRTOS_BUILD_LTO=y: link time optimisation, off by default. Meant for user space, so export it in b_build_project:
+# libphoenix is not prepared for it. The kernel and plo (KERNEL=1) are always built without it.
+# NOTE: PROJECT_POST_COMPILE is given LTO objects then, which hold no machine code or data yet
+ifeq ($(PHRTOS_BUILD_LTO),y)
+  ifneq ($(KERNEL), 1)
+    CFLAGS += -flto=auto
+    CXXFLAGS += -flto=auto
+    # plain ar doesn't index the symbols of LTO objects
+    AR := $(CROSS)gcc-ar
+    # the link step reports warnings too, now for the whole program - don't make them errors
+    LDFLAGS += -Wno-error
+  endif
+endif
+
 endif # EXTERNAL_TARGET_MK
 
 # allow appending custom project CFLAGS/CXXFLAGS by env
