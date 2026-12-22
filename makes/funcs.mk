@@ -22,7 +22,6 @@ define install_headers_tree
 HEADERS_TREE := $$(patsubst $(2)/%,$$(PREFIX_H)%,$$(shell find $(2) -type f -name '*.h' 2>/dev/null))
 INSTALLED_HEADERS_TREE.$(1) += $$(HEADERS_TREE)
 $$(HEADERS_TREE): $$(PREFIX_H)%.h: $(2)/%.h
-	$$(HEADER)
 endef
 
 # Writes TEXT into FILE unless FILE already holds it - for recipes of files that stand for a piece of build

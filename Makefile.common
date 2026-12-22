@@ -298,28 +298,54 @@ help:
 #
 
 
-# the archive is created anew: "ar -r" on an existing one keeps the objects
-# of sources that have been removed since
-ARCH =  $(SIL)@mkdir -p $(@D); \
-	printf "AR  %-24s\n" "$(@F)"; \
-	rm -f "$@.pre"; \
-	$(AR) $(ARFLAGS) "$@.pre" $^ && mv "$@.pre" "$@"
+# Generic rules: component Makefiles only state what a file is made of, e.g.
+#   $(PREFIX_A)libfoo.a: $(OBJS)
+# and the recipe comes from the pattern rule matching the staging directory.
+
+# The variables which used to hold these recipes. Left in a Makefile they would be an empty recipe: nothing is built and
+# make reports success.
+ARCH = $(error $@: remove the recipe with ARCH, there is a generic rule now)
+LINK = $(error $@: remove the recipe with LINK, there is a generic rule now)
+HEADER = $(error $@: remove the recipe with HEADER, there is a generic rule now)
+INSTALL_FS = $(error $@: remove the recipe with INSTALL_FS, there is a generic rule now)
+
+# The rules match every file in their directory, also one which no Makefile declares, e.g. a library which should have
+# been built by another repository. It would become an empty archive, so stop like make does without a matching rule.
+# An archive declared with ALLOW_EMPTY may have no objects.
+check_declared = $(if $^$(ALLOW_EMPTY),,$(error No rule to make target '$@'))
+
+# the archive is created anew: "ar -r" on an existing one keeps the objects of sources that have been removed since
+$(PREFIX_A)%.a:
+	$(check_declared)
+	@mkdir -p $(@D)
+	@printf "AR  %-24s\n" "$(@F)"
+	$(SIL)rm -f "$@.pre"
+	$(SIL)$(AR) $(ARFLAGS) "$@.pre" $^
+	$(SIL)mv "$@.pre" "$@"
 
 # --whole-archive is needed for linker to always find constructors in .a files
-LINK = $(SIL)mkdir -p $(@D); \
-	printf "LD  %-24s\n" "$(@F)"; \
-	rm -f "$@.pre"; \
-	$(LD) $(CFLAGS) $(LDFLAGS) -o "$@.pre" $(LDFLAGS_WHOLE_ARCHIVE_BEGIN) $^ $(LDFLAGS_WHOLE_ARCHIVE_END) $(LDLIBS) && \
-	$(PROJECT_POST_LINK) "$@.pre" "$@"
+$(PREFIX_PROG)%:
+	$(check_declared)
+	@mkdir -p $(@D)
+	@printf "LD  %-24s\n" "$(@F)"
+	$(SIL)rm -f "$@.pre"
+	$(SIL)$(LD) $(CFLAGS) $(LDFLAGS) -o "$@.pre" $(LDFLAGS_WHOLE_ARCHIVE_BEGIN) $^ $(LDFLAGS_WHOLE_ARCHIVE_END) $(LDLIBS)
+	$(SIL)$(PROJECT_POST_LINK) "$@.pre" "$@"
 
+# a header without a source has been removed since the last build, the dependency files of old objects (-MP) still list
+# it: there is nothing to install, the objects are rebuilt
+$(PREFIX_H)%.h:
+	$(SIL)if [ -n "$<" ]; then \
+		mkdir -p $(@D); \
+		printf "HEADER %-24s\n" "$<"; \
+		cp -pR "$<" "$@"; \
+	fi
 
-HEADER = $(SIL)mkdir -p $(@D); \
-	printf "HEADER %-24s\n" "$<"; \
-	cp -pR "$<" "$@"
-
-INSTALL_FS = $(SIL)printf "INSTALL %s\n" "$(@:$(PREFIX_ROOTFS)%=%)"; \
-	mkdir -p "$(@D)"; \
-	cp -pR "$<" "$(@D)"
+$(PREFIX_ROOTFS)%:
+	$(check_declared)
+	@printf "INSTALL %s\n" "$(@:$(PREFIX_ROOTFS)%=%)"
+	@mkdir -p "$(@D)"
+	$(SIL)cp -pR "$<" "$(@D)"
 
 $(PREFIX_O)%.o: %.c
 	@mkdir -p $(@D)

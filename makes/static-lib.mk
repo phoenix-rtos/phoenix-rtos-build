@@ -64,7 +64,7 @@ $(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CXXFLAGS:=$(CXXFLAGS) $(LOCAL_CXXFLAGS) $(c
 
 # rebuild when the flags or the list of sources change, which file timestamps don't show: the objects (and so the
 # archive) depend on the file holding their commands, rewritten when the component is built if they changed.
-# Only the objects depend on it (ARCH takes all prerequisites), so a change rebuilds the whole component
+# Only the objects depend on it (the archive takes all prerequisites), so a change rebuilds the whole component
 $(CMD_FILE.$(NAME)): INPUTS:=$(OBJS.$(NAME))
 $(CMD_FILE.$(NAME)): .cmd-file
 	+$(call write_if_changed,$@,$(CC) $(CPPFLAGS) $(CFLAGS) | $(CXX) $(CXXFLAGS) | $(PROJECT_POST_COMPILE) | \
@@ -87,7 +87,6 @@ ifneq ($(filter-out $(PREFIX_H)%, $(INSTALLED_HEADERS.$(NAME)) $(INSTALLED_HEADE
 endif
 
 $(INSTALLED_HEADERS.$(NAME)): $(PREFIX_H)%.h: $(LOCAL_DIR)%.h
-	$(HEADER)
 
 # allow header-only components
 LIBNAME :=
@@ -96,9 +95,9 @@ ifneq ($(strip $(SRCS)),)
 endif
 
 # rule for linking static lib
-# NOTE: if applied globally, we could remove the $(ARCH) variable and put explicit commands here
 $(PREFIX_A)$(NAME).a: $(OBJS.$(NAME))
-	$(ARCH)
+# a header-only component may be listed in LIBS or DEP_LIBS of others too
+$(PREFIX_A)$(NAME).a: private ALLOW_EMPTY := y
 
 # create component phony targets
 .PHONY: $(NAME) $(NAME)-headers $(NAME)-clean
