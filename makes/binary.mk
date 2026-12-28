@@ -9,6 +9,7 @@
 # - DEP_LIBS - static libraries from current repo needed to be compiled/installed before this component (shortcut for putting something in LIBS and DEPS)
 # - DEPS - list of components from current repo to be completed before starting this one
 # - LIBS - names of the static libs to link the binary against (without .a suffix)
+# - LOCAL_CPPFLAGS - additional CPPFLAGS (-D, -I) for current component compilation: C, C++ and assembly
 # - LOCAL_CFLAGS  - additional CFLAGS for current component compilation
 # - LOCAL_CXXFLAGS - additional CXXFLAGS for current component compilation
 # - LOCAL_LDFLAGS - additional LDFLAGS for current component linking
@@ -67,10 +68,11 @@ $(OBJS.$(NAME)): | $(DEPS)
 # file holding the commands which build this component, see below
 CMD_FILE.$(NAME) := $(PREFIX_O)$(LOCAL_DIR)$(NAME).cmd
 
-# potentially custom CFLAGS/CXXFLAGS/LDFLAGS for compilation and linking
-# add ABS_HEADERS_DIR to CFLAGS/CXXFLAGS as a first -I path to build always using local headers instead of installed ones
-$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CFLAGS) $(LOCAL_CFLAGS) $(PORTS_CFLAGS)
-$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CXXFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CXXFLAGS) $(LOCAL_CXXFLAGS) $(PORTS_CXXFLAGS)
+# potentially custom CPPFLAGS/CFLAGS/CXXFLAGS/LDFLAGS for compilation and linking
+# add ABS_HEADERS_DIR as a first -I path to build always using local headers instead of installed ones
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CPPFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CPPFLAGS) $(LOCAL_CPPFLAGS)
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CFLAGS:=$(CFLAGS) $(LOCAL_CFLAGS) $(PORTS_CFLAGS)
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CXXFLAGS:=$(CXXFLAGS) $(LOCAL_CXXFLAGS) $(PORTS_CXXFLAGS)
 $(PREFIX_PROG)$(NAME) $(CMD_FILE.$(NAME)): LDFLAGS:=$(LDFLAGS) $(LOCAL_LDFLAGS)
 $(PREFIX_PROG)$(NAME) $(CMD_FILE.$(NAME)): LDLIBS:=$(LOCAL_LDLIBS) $(LDLIBS)
 
@@ -152,6 +154,7 @@ DEPS :=
 SRCS :=
 HEADERS :=
 LIBS :=
+LOCAL_CPPFLAGS :=
 LOCAL_CFLAGS :=
 LOCAL_CXXFLAGS :=
 LOCAL_LDFLAGS :=
