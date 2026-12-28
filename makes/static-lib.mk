@@ -9,6 +9,7 @@
 #
 # - DEPS - list of components from current repo to be completed before starting this one
 #
+# - LOCAL_CPPFLAGS - additional CPPFLAGS (-D, -I) for current component compilation: C, C++ and assembly
 # - LOCAL_CFLAGS  - additional CFLAGS for current component compilation
 # - LOCAL_CXXFLAGS  - additional CXXFLAGS for current component compilation
 # - LOCAL_PORTS_VERSIONS - additional ports configuration for current component compilation
@@ -55,10 +56,11 @@ $(OBJS.$(NAME)): | $(DEPS)
 # file holding the commands which build this component, see below
 CMD_FILE.$(NAME) := $(PREFIX_O)$(LOCAL_DIR)$(NAME).cmd
 
-# potentially custom CFLAGS/CXXFLAGS/LDFLAGS for compilation and linking
-# add ABS_HEADERS_DIR to CFLAGS/CXXFLAGS to build always using local headers instead of installed ones
-$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CFLAGS) $(LOCAL_CFLAGS) $(call ports_iflags)
-$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CXXFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CXXFLAGS) $(LOCAL_CXXFLAGS) $(call ports_iflags)
+# potentially custom CPPFLAGS/CFLAGS/CXXFLAGS/LDFLAGS for compilation and linking
+# add ABS_HEADERS_DIR as a first -I path to build always using local headers instead of installed ones
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CPPFLAGS:=-I"$(ABS_HEADERS_DIR)" $(CPPFLAGS) $(LOCAL_CPPFLAGS)
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CFLAGS:=$(CFLAGS) $(LOCAL_CFLAGS) $(call ports_iflags)
+$(OBJS.$(NAME)) $(CMD_FILE.$(NAME)): CXXFLAGS:=$(CXXFLAGS) $(LOCAL_CXXFLAGS) $(call ports_iflags)
 
 # rebuild when the flags or the list of sources change, which file timestamps don't show: the objects (and so the
 # archive) depend on the file holding their commands, rewritten when the component is built if they changed.
@@ -130,6 +132,7 @@ undefine LOCAL_HEADERS_DIR # undefine needed for default value to work in next c
 DEPS :=
 SRCS :=
 HEADERS :=
+LOCAL_CPPFLAGS :=
 LOCAL_CFLAGS :=
 LOCAL_CXXFLAGS :=
 LOCAL_PORTS_VERSIONS :=
