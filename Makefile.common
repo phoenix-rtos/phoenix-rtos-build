@@ -66,7 +66,9 @@ PREFIX_ROOTFS ?= $(PREFIX_FS)/root/
 include $(MAKES_PATH)/include-target.mk
 
 # Phoenix-RTOS version (PHOENIX_VER*, <phoenix/version.h>)
-include $(MAKES_PATH)/version.mk
+ifeq ($(EXTERNAL_TARGET_MK),)
+  include $(MAKES_PATH)/version.mk
+endif
 
 # setup tools and sysroot
 include $(MAKES_PATH)/setup-tools.mk
@@ -140,8 +142,9 @@ ifeq ($(HAVE_MMU), n)
 endif
 
 # remove local dev path from macros
-CFLAGS += -fmacro-prefix-map=$(dir $(TOPDIR))=
-CXXFLAGS += -fmacro-prefix-map=$(dir $(TOPDIR))=
+PREFIX_MAP_CFLAGS ?= -fmacro-prefix-map=$(dir $(TOPDIR))=
+CFLAGS += $(PREFIX_MAP_CFLAGS)
+CXXFLAGS += $(PREFIX_MAP_CFLAGS)
 
 # garbage-collect unused code/data
 # NOTE: exported to ports also as it reduces binaries size greatly
@@ -155,6 +158,9 @@ LDFLAGS_WHOLE_ARCHIVE_END ?= $(LDFLAGS_PREFIX)--no-whole-archive
 EXPORT_CFLAGS := $(CFLAGS)
 EXPORT_CXXFLAGS := $(CXXFLAGS)
 EXPORT_LDFLAGS := $(LDFLAGS)
+
+# warnings, debug information and optimisation level - an external target brings its own
+ifeq ($(EXTERNAL_TARGET_MK),)
 
 # add our coding-style related options
 CFLAGS += -Wall -Wstrict-prototypes -Wundef -Wimplicit-fallthrough -Werror -fno-common
@@ -173,6 +179,8 @@ CXXFLAGS += -ggdb3
 # set optimization level (target/project-dependant)
 CFLAGS += $(OLVL)
 CXXFLAGS += $(OLVL)
+
+endif # EXTERNAL_TARGET_MK
 
 # allow appending custom project CFLAGS/CXXFLAGS by env
 CFLAGS += $(USER_CFLAGS)

@@ -5,6 +5,15 @@
 
 # checking allowed TARGETs
 
+# EXTERNAL_TARGET_MK: path of a makefile describing a target which is not listed here, for projects with a build system
+# of their own, e.g. bare-metal firmware. It provides what target/*.mk provide and the flags for warnings, debug
+# information and optimisation (also -fno-strict-aliasing), which Makefile.common adds for its own targets only.
+ifneq ($(EXTERNAL_TARGET_MK),)
+
+include $(EXTERNAL_TARGET_MK)
+
+else
+
 # ARMv7 Cortex Mx
 TARGETS_ARM7CORTEXM := \
 	armv7m4-stm32l4x6 \
@@ -121,3 +130,5 @@ ifeq (,$(filter $(TARGETS),$(TARGET_FAMILY)-$(TARGET_SUBFAMILY)))
 endif
 
 include $(MAKES_PATH)/../target/$(TARGET_SUFF).mk
+
+endif # EXTERNAL_TARGET_MK
