@@ -157,7 +157,9 @@ if [ -n "$PREFIX_SYSROOT" ]; then
 
 	# libc includes needs to be accessible by ${SYSROOT}/usr/local/include for C++ headers to work
 	(cd "$PREFIX_SYSROOT/usr" && ln -sfn . local)
-	# see sysroot-setup.mk for next steps in sysroot setup
+
+	# copy the compiler's own headers now, so that they are in place whatever is built first (see setup-sysroot.mk)
+	make -s -f phoenix-rtos-build/Makefile.common prepare_sysroot
 fi
 
 if declare -f "b_prepare" > /dev/null; then
