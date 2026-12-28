@@ -16,6 +16,15 @@ DEP_LIBS := $(3)
 include $(binary.mk)
 endef
 
+# Installs all headers found in DIR and below into PREFIX_H, as headers of the component NAME
+# $(eval $(call install_headers_tree,NAME,DIR))
+define install_headers_tree
+HEADERS_TREE := $$(patsubst $(2)/%,$$(PREFIX_H)%,$$(shell find $(2) -type f -name '*.h' 2>/dev/null))
+INSTALLED_HEADERS_TREE.$(1) += $$(HEADERS_TREE)
+$$(HEADERS_TREE): $$(PREFIX_H)%.h: $(2)/%.h
+	$$(HEADER)
+endef
+
 # Writes TEXT into FILE unless FILE already holds it - for recipes of files that stand for a piece of build
 # configuration: make checks the timestamp again after the recipe, so the dependents of an unchanged file are not
 # rebuilt.  The markers keep an empty or prefix-matching old content from comparing equal.
