@@ -1,11 +1,17 @@
 build.sh
   s_591d66cb5a2266::t_09da9b556ba85f 13-19,179,182,275
+  h_edab809c32d497 13-19,275
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.8",
   "base_commit_sha": "c07e92cee14a6649205bc8d51c4ca34a8090a42f",
   "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  },
   "sessions": {
     "s_591d66cb5a2266": {
       "agent_id": {
