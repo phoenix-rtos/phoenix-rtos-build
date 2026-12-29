@@ -1,0 +1,21 @@
+build.sh
+  s_591d66cb5a2266::t_ad6eee8b1e68d7 221-223
+makes/setup-sysroot.mk
+  s_591d66cb5a2266::t_ac96cc86d5fc07 43-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "900f12e3749a4d79dfec863a774572dae5b0fa11",
+  "prompts": {},
+  "sessions": {
+    "s_591d66cb5a2266": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29127252-a534-4864-a0a3-ef60fabd68a4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
