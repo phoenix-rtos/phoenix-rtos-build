@@ -1,0 +1,34 @@
+Makefile.common
+  h_edab809c32d497 279-280,283-284
+target/aarch64.mk
+  h_edab809c32d497 24
+target/armv7a.mk
+  h_edab809c32d497 30
+target/armv7m.mk
+  h_edab809c32d497 46
+target/armv7r.mk
+  h_edab809c32d497 41
+target/armv8m.mk
+  h_edab809c32d497 64
+target/armv8r.mk
+  h_edab809c32d497 39
+target/host.mk
+  h_edab809c32d497 18
+target/ia32.mk
+  h_edab809c32d497 21
+target/riscv64.mk
+  h_edab809c32d497 31
+target/sparcv8leon.mk
+  h_edab809c32d497 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e2dec579f9cb12e024fcdc8b6ca8c9b065b106f5",
+  "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
