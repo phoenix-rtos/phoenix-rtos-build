@@ -1,13 +1,20 @@
 Makefile.common
   s_591d66cb5a2266::t_65d7d05cb22745 69-71,145-147,162-164,183-184
+  h_edab809c32d497 69-71,145-147,162-164,183-184
 makes/include-target.mk
   s_591d66cb5a2266::t_366564654e75d8 8-16,133-134
+  h_edab809c32d497 8-9,11-16,133-134
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.8",
   "base_commit_sha": "2b0b153ee2d1768415751bd5b9bcf78a105d79ab",
   "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  },
   "sessions": {
     "s_591d66cb5a2266": {
       "agent_id": {
