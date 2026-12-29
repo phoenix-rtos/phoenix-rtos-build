@@ -1,0 +1,14 @@
+build.sh
+  h_edab809c32d497 13-19,275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b890948f3f38bf14b05fea8ff1c0680176759b85",
+  "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
