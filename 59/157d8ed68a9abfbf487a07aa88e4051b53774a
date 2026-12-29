@@ -1,0 +1,25 @@
+build.sh
+  h_edab809c32d497 80-83
+  s_7d85c83f2b441e::t_09d9d2b681ae03 80-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59157d8ed68a9abfbf487a07aa88e4051b53774a",
+  "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  },
+  "sessions": {
+    "s_7d85c83f2b441e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c8b6beb-7af4-4a99-8607-b2d63db4ba2c",
+        "model": "unknown"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
