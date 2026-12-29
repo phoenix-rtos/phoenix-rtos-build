@@ -1,0 +1,21 @@
+Makefile.common
+  s_591d66cb5a2266::t_a14001f520979e 69-71,145-147,162-164,183-184
+makes/include-target.mk
+  s_591d66cb5a2266::t_ebf2148d9b1cf6 8-16,133-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cdc70623f4f5bcd553df554c81ab102b76e6dd8d",
+  "prompts": {},
+  "sessions": {
+    "s_591d66cb5a2266": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29127252-a534-4864-a0a3-ef60fabd68a4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
