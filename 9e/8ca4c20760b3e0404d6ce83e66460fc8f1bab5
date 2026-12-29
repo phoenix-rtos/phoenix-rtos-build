@@ -1,0 +1,21 @@
+makes/binary.mk
+  s_591d66cb5a2266::t_6330d502271d52 12,68,70,81,157
+makes/static-lib.mk
+  s_591d66cb5a2266::t_fabf05cd3400cc 12,56,58,66,133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9e8ca4c20760b3e0404d6ce83e66460fc8f1bab5",
+  "prompts": {},
+  "sessions": {
+    "s_591d66cb5a2266": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29127252-a534-4864-a0a3-ef60fabd68a4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
