@@ -1,7 +1,9 @@
 build.sh
   h_edab809c32d497 161-163
+  s_7d85c83f2b441e::t_621c4863bbeda9 161-163
 makes/setup-sysroot.mk
   h_edab809c32d497 43-44
+  s_7d85c83f2b441e::t_82f20bae2ac8f2 43-44
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -11,6 +13,16 @@ makes/setup-sysroot.mk
   "humans": {
     "h_edab809c32d497": {
       "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  },
+  "sessions": {
+    "s_7d85c83f2b441e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c8b6beb-7af4-4a99-8607-b2d63db4ba2c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
     }
   }
 }
