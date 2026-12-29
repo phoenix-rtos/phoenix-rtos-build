@@ -1,0 +1,16 @@
+Makefile.common
+  h_edab809c32d497 69-71,145-147,162-164,183-184
+makes/include-target.mk
+  h_edab809c32d497 8-16,133-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "509c414a1177957e72300c1459ae5921f04be2de",
+  "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
