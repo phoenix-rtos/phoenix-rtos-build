@@ -1,31 +1,47 @@
 Makefile.common
   s_591d66cb5a2266::t_0ac7d39223c2a9 279-280,283-284
+  h_edab809c32d497 279-280,283-284
 target/aarch64.mk
   s_591d66cb5a2266::t_a13b7f2959e9aa 24
+  h_edab809c32d497 24
 target/armv7a.mk
   s_591d66cb5a2266::t_faf6dd7a967d86 30
+  h_edab809c32d497 30
 target/armv7m.mk
   s_591d66cb5a2266::t_437971caa3e3fd 46
+  h_edab809c32d497 46
 target/armv7r.mk
   s_591d66cb5a2266::t_9f90db1c3a28d4 41
+  h_edab809c32d497 41
 target/armv8m.mk
   s_591d66cb5a2266::t_6000e93260480a 64
+  h_edab809c32d497 64
 target/armv8r.mk
   s_591d66cb5a2266::t_93f923c90e9cd3 39
+  h_edab809c32d497 39
 target/host.mk
   s_591d66cb5a2266::t_859168d06b1e8f 18
+  h_edab809c32d497 18
 target/ia32.mk
   s_591d66cb5a2266::t_462ec835ed7739 21
+  h_edab809c32d497 21
 target/riscv64.mk
   s_591d66cb5a2266::t_665ce3aece2001 31
+  h_edab809c32d497 31
 target/sparcv8leon.mk
   s_591d66cb5a2266::t_ec649fd34c5a9f 83
+  h_edab809c32d497 83
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.8",
   "base_commit_sha": "4987e933a51417e8cbd49f779e6b7c46acd6f36b",
   "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  },
   "sessions": {
     "s_591d66cb5a2266": {
       "agent_id": {
