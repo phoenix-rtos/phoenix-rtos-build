@@ -1,5 +1,6 @@
 build.sh
   s_591d66cb5a2266::t_5623e08b4d12e9 80-83
+  s_7d85c83f2b441e::t_09d9d2b681ae03 80-83
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -12,6 +13,14 @@ build.sh
         "tool": "claude",
         "id": "29127252-a534-4864-a0a3-ef60fabd68a4",
         "model": "claude-opus-5-6"
+      },
+      "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    },
+    "s_7d85c83f2b441e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c8b6beb-7af4-4a99-8607-b2d63db4ba2c",
+        "model": "unknown"
       },
       "human_author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
     }
