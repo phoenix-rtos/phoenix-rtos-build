@@ -1,15 +1,23 @@
 makes/binary.mk
   s_591d66cb5a2266::t_92c5477dbf8e34 67-69,72-84,121
+  h_edab809c32d497 77,81,84-85,121
 makes/funcs.mk
   s_591d66cb5a2266::t_0cf15b4a03b150 18-29
+  h_edab809c32d497 18-21,23-29
 makes/static-lib.mk
   s_591d66cb5a2266::t_26a0d242ef58bb 55-57,60-70,112
+  h_edab809c32d497 63,67,70-71,112
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.8",
   "base_commit_sha": "d5d06cc4b39e7bf0c9ff162cbb2933612e37b627",
   "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  },
   "sessions": {
     "s_591d66cb5a2266": {
       "agent_id": {
