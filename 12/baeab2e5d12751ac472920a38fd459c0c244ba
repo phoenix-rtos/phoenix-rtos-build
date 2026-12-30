@@ -1,0 +1,18 @@
+makes/binary.mk
+  h_edab809c32d497 50-52,55-67,104
+makes/funcs.mk
+  h_edab809c32d497 18-29
+makes/static-lib.mk
+  h_edab809c32d497 54-56,59-69,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "12baeab2e5d12751ac472920a38fd459c0c244ba",
+  "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
