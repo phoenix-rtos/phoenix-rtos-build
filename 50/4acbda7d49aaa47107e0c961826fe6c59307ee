@@ -1,0 +1,24 @@
+Makefile.common
+  h_edab809c32d497 250-251,254-255
+target/armv7a.mk
+  h_edab809c32d497 30
+target/armv7m.mk
+  h_edab809c32d497 44
+target/host.mk
+  h_edab809c32d497 18
+target/ia32.mk
+  h_edab809c32d497 21
+target/riscv64.mk
+  h_edab809c32d497 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "504acbda7d49aaa47107e0c961826fe6c59307ee",
+  "prompts": {},
+  "humans": {
+    "h_edab809c32d497": {
+      "author": "Marek Białowąs <marek.bialowas@phoenix-rtos.com>"
+    }
+  }
+}
