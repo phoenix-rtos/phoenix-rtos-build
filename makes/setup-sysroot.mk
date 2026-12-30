@@ -40,7 +40,7 @@ endif
 
 prepare_sysroot: $(_SYSROOT_STAMPFILE)
 
-# make it an order rule for any build/install target
+# build.sh makes this goal before building anything. The hooks below don't order it before the components of the same
+# make, they only create the sysroot when it's missing.
 all: | prepare_sysroot
 install: | prepare_sysroot
-install-%: | prepare_sysroot
